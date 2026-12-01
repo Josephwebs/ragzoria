@@ -1,6 +1,7 @@
-import { Send, ShieldCheck } from "lucide-react";
-import { FormEvent, useRef } from "react";
+import { Send, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
+import { FormEvent, useRef, useState } from "react";
 import type { ChatResponse } from "../api/client";
+import { sendFeedback } from "../api/client";
 import { SourcesPanel } from "./SourcesPanel";
 
 export interface ChatMessage {
@@ -20,6 +21,12 @@ interface ChatWindowProps {
 
 export function ChatWindow({ messages, input, loading, onInputChange, onSubmit, onConfirmation }: ChatWindowProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [feedback, setFeedback] = useState<Record<string, "positive" | "negative">>({});
+
+  async function rate(traceId: string, rating: "positive" | "negative") {
+    await sendFeedback(traceId, rating);
+    setFeedback(current => ({ ...current, [traceId]: rating }));
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,12 +48,14 @@ export function ChatWindow({ messages, input, loading, onInputChange, onSubmit, 
               <div className="message-author">{message.role === "user" ? "Usuario" : "Ragzor"}</div>
               <p>{message.content}</p>
               {message.response ? (
-                <p className="tools-used">
-                  <strong>Herramienta usada:</strong>{" "}
-                  {message.response.tools_used.length
-                    ? message.response.tools_used.join(", ")
-                    : "Ninguna"}
-                </p>
+                <div className="response-meta">
+                  <p className="tools-used"><strong>Herramienta usada:</strong>{" "}{message.response.tools_used.length ? message.response.tools_used.join(", ") : "Ninguna"}</p>
+                  <div className="feedback-actions" aria-label="Evaluar precision de la respuesta">
+                    <button className={feedback[message.response.trace_id] === "positive" ? "selected" : ""} title="Respuesta correcta" onClick={() => void rate(message.response!.trace_id, "positive")}><ThumbsUp size={14} /></button>
+                    <button className={feedback[message.response.trace_id] === "negative" ? "selected" : ""} title="Respuesta incorrecta" onClick={() => void rate(message.response!.trace_id, "negative")}><ThumbsDown size={14} /></button>
+                    <code title={message.response.trace_id}>traza {message.response.trace_id.slice(0, 8)}</code>
+                  </div>
+                </div>
               ) : null}
               {message.response?.plan.length ? (
                 <details className="plan">

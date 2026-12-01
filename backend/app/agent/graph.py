@@ -18,7 +18,7 @@ from app.agent.memory import (
     initialize_database,
 )
 from app.agent.prompts import AGENT_SYSTEM, PLANNER_SYSTEM
-from app.agent.state import AgentDecision, AgentState, Plan, PostToolDecision
+from app.agent.state import AgentDecision, AgentState, Plan, PostToolDecision, SupportRequest
 from app.agent.tools import TOOLS
 from app.config.settings import get_settings
 from app.llm.ollama import structured_chat
@@ -58,6 +58,197 @@ def _normalized(text: str) -> str:
         character for character in unicodedata.normalize("NFD", text.lower())
         if unicodedata.category(character) != "Mn"
     ).strip(" .,!¿?¡")
+
+
+REQUEST_FIELD_LABELS = {
+    "server": "servidor exacto",
+    "target_environment": "ambiente (produccion o pruebas)",
+    "duration": "duracion o fecha de termino",
+    "business_justification": "motivo operacional o incidente",
+    "usage_window": "ventana de uso",
+    "change_id": "cambio asociado (CHG)",
+    "rollback_plan": "plan de reversa",
+    "sap_module": "modulo SAP",
+    "sap_company": "sociedad",
+    "cost_center": "centro de costo",
+}
+
+
+def _set_request_value(request: SupportRequest, field: str, value: str, changes: list[str]) -> None:
+    value = value.strip(" .,;")
+    if not value:
+        return
+    previous = getattr(request, field)
+    if previous == value:
+        return
+    setattr(request, field, value)
+    if previous:
+        changes.append(f"Actualizo {field}: {previous} -> {value}.")
+
+
+def _required_request_fields(request: SupportRequest) -> list[str]:
+    if request.request_type == "privileged_server_access":
+        required = ["target_environment", "server", "duration", "business_justification"]
+        if request.target_environment == "produccion":
+            required += ["usage_window", "change_id", "rollback_plan"]
+        return required
+    if request.request_type == "sap_access":
+        return ["sap_module", "sap_company", "cost_center", "business_justification"]
+    return []
+
+
+def _expected_approvals(request: SupportRequest) -> list[str]:
+    if request.request_type == "privileged_server_access" and request.target_environment == "produccion":
+        return ["jefe directo", "dueno del servicio", "Seguridad TI"]
+    if request.request_type == "sap_access":
+        return ["jefe directo"]
+    return []
+
+
+def _extract_request_update(previous: dict, message: str) -> SupportRequest:
+    request = SupportRequest.model_validate(previous or {})
+    raw = message.strip()
+    text = _normalized(raw)
+    changes: list[str] = []
+
+    detected_type = None
+    if "sap" in text and any(term in text for term in ("acceso", "rol", "perfil", "solicitud")):
+        detected_type = "sap_access"
+    elif "admin" in text and any(term in text for term in ("acceso", "servidor", "produccion", "pruebas")):
+        detected_type = "privileged_server_access"
+    if detected_type and request.request_type and request.request_type != detected_type:
+        request = SupportRequest(request_type=detected_type, needs_documentation=True)
+        changes.append("Cambio el tipo de solicitud y reinicio datos incompatibles.")
+    elif detected_type and not request.request_type:
+        request.request_type = detected_type
+        request.needs_documentation = True
+
+    environment = None
+    if any(term in text for term in ("servidor de pruebas", "ambiente de pruebas", "ambiente de test", "no produccion")):
+        environment = "pruebas"
+    elif "produccion" in text or "productivo" in text:
+        environment = "produccion"
+    if environment and request.target_environment != environment:
+        previous_environment = request.target_environment
+        request.target_environment = environment
+        request.needs_documentation = True
+        if previous_environment:
+            changes.append(
+                f"Cambio target_environment: {previous_environment} -> {environment}."
+            )
+        if environment == "pruebas":
+            for field in ("usage_window", "change_id", "rollback_plan"):
+                if getattr(request, field):
+                    setattr(request, field, None)
+                    changes.append(f"Invalido {field} exclusivo del objetivo anterior.")
+
+    server = re.search(r"\b(srv[-_a-z0-9.]+)\b", text)
+    if server:
+        _set_request_value(request, "server", server.group(1), changes)
+    account = re.search(
+        r"\bcuenta\s+(?:administrativa\s+)?(?:es|usuario|:)\s*([a-z0-9._-]+)", text
+    )
+    if account:
+        _set_request_value(request, "administrative_account", account.group(1), changes)
+
+    duration = re.search(
+        r"\b(?:por|durante|duracion(?:\s+es|\s*:)?|durara)\s+"
+        r"((?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+"
+        r"(?:horas?|dias?|semanas?|meses?))\b",
+        text,
+    )
+    if not duration:
+        duration = re.search(
+            r"\b(hasta\s+(?:el\s+)?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|"
+            r"\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{4}-\d{2}-\d{2}))\b",
+            text,
+        )
+    if duration:
+        _set_request_value(request, "duration", duration.group(1), changes)
+
+    window = re.search(
+        r"\b(?:ventana(?:\s+de\s+uso)?\s*(?:es|:|de)?\s*)?"
+        r"(\d{1,2}:\d{2}\s*(?:-|a)\s*\d{1,2}:\d{2})\b",
+        text,
+    )
+    if window:
+        _set_request_value(request, "usage_window", window.group(1).replace(" a ", "-"), changes)
+
+    incident = re.search(r"\binc-?\d+\b", text)
+    if incident:
+        incident_id = incident.group(0).upper().replace("INC", "INC-").replace("--", "-")
+        _set_request_value(request, "incident_id", incident_id, changes)
+        _set_request_value(request, "business_justification", f"Incidente {incident_id}", changes)
+    else:
+        justification = re.search(
+            r"\b(?:debido a|porque|motivo(?: es|:)?|justificacion(?: es|:)?)[\s]+([^.;]+)", text
+        )
+        if justification:
+            _set_request_value(
+                request, "business_justification", justification.group(1), changes
+            )
+
+    change = re.search(r"\bchg-?\d+\b", text)
+    if change:
+        change_id = change.group(0).upper().replace("CHG", "CHG-").replace("--", "-")
+        _set_request_value(request, "change_id", change_id, changes)
+    rollback = re.search(
+        r"\b(?:plan de reversa|reversa)(?:\s+es|\s+consiste en|\s*:)?\s+([^.;]+)", text
+    )
+    if rollback:
+        _set_request_value(request, "rollback_plan", rollback.group(1), changes)
+
+    module = re.search(
+        r"\bmodulo(?: sap)?\s*(?:(?:es|:|requerido(?:\s+es|\s*:)?|"
+        r"solicitado(?:\s+es|\s*:)?)[\s]*)?([a-z0-9_-]+)",
+        text,
+    )
+    if module and module.group(1) not in {"requerido", "solicitado", "necesario"}:
+        _set_request_value(request, "sap_module", module.group(1).upper(), changes)
+    company = re.search(r"\bsociedad\s*(?:es|:)?\s*([a-z0-9_-]+)", text)
+    if company:
+        _set_request_value(request, "sap_company", company.group(1).upper(), changes)
+    cost_center = re.search(
+        r"\bcentro de costo\s*(?:es|:)?\s*([a-z0-9_-]+)", text
+    )
+    if cost_center:
+        _set_request_value(request, "cost_center", cost_center.group(1).upper(), changes)
+
+    approval_markers = ("aprobado", "aprobacion", "autorizado", "visto bueno")
+    if any(marker in text for marker in approval_markers):
+        for label, terms in (
+            ("jefe directo", ("jefe directo",)),
+            ("dueno del servicio", ("dueno del servicio", "dueno del sistema")),
+            ("Seguridad TI", ("seguridad ti",)),
+        ):
+            if any(term in text for term in terms) and label not in request.approvals:
+                request.approvals.append(label)
+
+    required = _required_request_fields(request)
+    request.missing_fields = [field for field in required if not getattr(request, field)]
+    request.approvals_pending = [
+        approval for approval in _expected_approvals(request)
+        if approval not in request.approvals
+    ]
+    if request.request_type:
+        request.request_status = "collecting" if request.missing_fields else "ready"
+    request.changes = changes
+    return request
+
+
+def request_context_node(state: AgentState) -> dict:
+    messages = state.get("messages", [])
+    if not messages or not isinstance(messages[-1], HumanMessage):
+        return {}
+    request = _extract_request_update(
+        state.get("request", {}), str(messages[-1].content)
+    )
+    if not request.request_type:
+        return {}
+    activity = state.get("activity", [])
+    if request.changes:
+        activity += request.changes
+    return {"request": request.model_dump(), "activity": activity}
 
 
 SENSITIVE_TERMS = (
@@ -244,6 +435,62 @@ def _missing_fields_answer(missing: list[str]) -> str:
     return "Antes de preparar el ticket necesito: " + ", ".join(missing) + "."
 
 
+def _request_missing_answer(request: SupportRequest) -> str:
+    labels = [REQUEST_FIELD_LABELS[field] for field in request.missing_fields]
+    return (
+        "Para preparar el ticket necesito: " + ", ".join(labels)
+        + ". Puedes enviarlos juntos en un solo mensaje."
+    )
+
+
+def _request_summary(request: SupportRequest) -> str:
+    if request.request_type == "sap_access":
+        return f"Acceso SAP modulo {request.sap_module}"
+    environment = request.target_environment or "servidor"
+    return f"Acceso administrador temporal a {environment}"
+
+
+def _request_details(request: SupportRequest, user_id: str) -> str:
+    values = [f"Usuario beneficiario: {user_id}"]
+    fields = (
+        ("Ambiente", request.target_environment),
+        ("Servidor", request.server),
+        ("Cuenta administrativa", request.administrative_account),
+        ("Duracion", request.duration),
+        ("Ventana de uso", request.usage_window),
+        ("Incidente", request.incident_id),
+        ("Justificacion", request.business_justification),
+        ("Cambio asociado", request.change_id),
+        ("Plan de reversa", request.rollback_plan),
+        ("Modulo SAP", request.sap_module),
+        ("Sociedad", request.sap_company),
+        ("Centro de costo", request.cost_center),
+    )
+    values += [f"{label}: {value}" for label, value in fields if value]
+    if request.approvals:
+        values.append("Aprobaciones declaradas: " + ", ".join(request.approvals))
+    if request.approvals_pending:
+        values.append(
+            "Aprobaciones pendientes de adjuntar: "
+            + ", ".join(request.approvals_pending)
+        )
+    return " | ".join(values)
+
+
+def _request_documentation_query(request: SupportRequest) -> str:
+    if request.request_type == "sap_access":
+        return "Requisitos minimos para crear una solicitud de acceso a SAP y aprobaciones posteriores."
+    return (
+        f"Requisitos minimos para abrir ticket de acceso administrador a servidor de "
+        f"{request.target_environment or 'ambiente no especificado'}; distinguir apertura del ticket "
+        "de aprobacion y ejecucion del acceso."
+    )
+
+
+def _request_with_status(request: SupportRequest, status: str) -> dict:
+    return request.model_copy(update={"request_status": status}).model_dump()
+
+
 def _user_request_details(messages) -> str:
     return " | ".join(
         str(message.content) for message in messages if isinstance(message, HumanMessage)
@@ -265,6 +512,7 @@ def _safe_plan(steps: list[str]) -> list[str]:
 def planner_node(state: AgentState) -> dict:
     previous = state.get("plan", [])
     messages = state.get("messages", [])
+    activity = state.get("activity", [])
     if _changes_goal(messages) and _active_environment(messages) == "pruebas":
         steps = [
             "Actualizar el objetivo vigente a un servidor de pruebas.",
@@ -275,13 +523,16 @@ def planner_node(state: AgentState) -> dict:
         return {
             "plan": steps,
             "final_answer": "",
-            "activity": ["Actualizo el plan ante el cambio de ambiente."] if changed else [],
+            "activity": activity + (["Actualizo el plan ante el cambio de ambiente."] if changed else []),
         }
     if _is_simple_chat(state.get("messages", [])):
         plan = Plan(steps=["Comprender el mensaje.", "Responder brevemente."])
-        activity = ["Actualizo el plan ante la nueva informacion."] if previous and previous != plan.steps else []
-        return {"plan": plan.steps, "final_answer": "", "activity": activity}
-    prompt = f"Conversacion:\n{_transcript(state.get('messages', []))}"
+        plan_activity = ["Actualizo el plan ante la nueva informacion."] if previous and previous != plan.steps else []
+        return {"plan": plan.steps, "final_answer": "", "activity": activity + plan_activity}
+    prompt = (
+        f"Solicitud estructurada: {json.dumps(state.get('request', {}), ensure_ascii=False)}\n"
+        f"Conversacion:\n{_transcript(state.get('messages', []))}"
+    )
     plan = structured_chat(get_settings(), PLANNER_SYSTEM, prompt, Plan)
     safe_steps = _safe_plan(plan.steps)
     changed = bool(previous and previous != safe_steps)
@@ -290,7 +541,7 @@ def planner_node(state: AgentState) -> dict:
     return {
         "plan": safe_steps,
         "final_answer": "",
-        "activity": ["Actualizo el plan ante la nueva informacion."] if changed else [],
+        "activity": activity + (["Actualizo el plan ante la nueva informacion."] if changed else []),
     }
 
 
@@ -344,6 +595,7 @@ def agent_node(state: AgentState) -> dict:
     messages = state.get("messages", [])
     pending = state.get("pending_action")
     confirmation = state.get("confirmation")
+    request = SupportRequest.model_validate(state.get("request", {}))
 
     if pending and not confirmation and messages and isinstance(messages[-1], HumanMessage):
         latest_text = _normalized(str(messages[-1].content))
@@ -389,6 +641,7 @@ def agent_node(state: AgentState) -> dict:
             **updates,
             "pending_action": None,
             "confirmation": None,
+            "request": _request_with_status(request, "cancelled"),
             "next_step": "end",
             "final_answer": answer,
             "messages": [AIMessage(content=answer)],
@@ -420,6 +673,7 @@ def agent_node(state: AgentState) -> dict:
         )
         return {
             **updates,
+            "request": _request_with_status(request, "created"),
             "next_step": "end",
             "final_answer": answer,
             "messages": [AIMessage(content=answer)],
@@ -495,7 +749,11 @@ def agent_node(state: AgentState) -> dict:
                 "final_answer": answer,
                 "messages": [AIMessage(content=answer)],
             }
-        if _active_environment(messages) == "pruebas" and not updates.get("sources", []):
+        if (
+            not request.request_type
+            and _active_environment(messages) == "pruebas"
+            and not updates.get("sources", [])
+        ):
             answer = (
                 "No encontre documentacion especifica compatible con servidores de pruebas. "
                 "No aplicare requisitos exclusivos de produccion. Indica servidor, rol, "
@@ -523,6 +781,82 @@ def agent_node(state: AgentState) -> dict:
         }
         return {**updates, "next_step": "tools", "messages": [AIMessage(content="", tool_calls=[call])]}
 
+    if (
+        request.request_type
+        and request.needs_documentation
+        and messages
+        and isinstance(messages[-1], HumanMessage)
+    ):
+        request.needs_documentation = False
+        call = {
+            "name": "buscar_documentacion",
+            "args": {"query": _request_documentation_query(request)},
+            "id": f"call-{uuid4()}",
+            "type": "tool_call",
+        }
+        logger.info(
+            "tool_selected",
+            extra={"thread_id": state["thread_id"], "tool": "buscar_documentacion"},
+        )
+        return {
+            **updates,
+            "request": request.model_dump(),
+            "next_step": "tools",
+            "messages": [AIMessage(content="", tool_calls=[call])],
+        }
+
+    if request.request_type:
+        if request.missing_fields:
+            answer = _request_missing_answer(request)
+            return {
+                **updates,
+                "request": request.model_dump(),
+                "pending_action": None,
+                "next_step": "end",
+                "final_answer": answer,
+                "messages": [AIMessage(content=answer)],
+                "activity": updates.get("activity", state.get("activity", []))
+                + ["Agrupo solamente los antecedentes obligatorios faltantes."],
+            }
+
+        summary = _request_summary(request)
+        details = _request_details(request, state["user_id"])
+        pending_action = create_pending_action(
+            settings.database_path,
+            state["thread_id"],
+            state["user_id"],
+            summary,
+            details,
+            settings.pending_action_ttl_minutes,
+        )
+        request.request_status = "pending_confirmation"
+        approval_note = (
+            " Aprobaciones pendientes de adjuntar: "
+            + ", ".join(request.approvals_pending)
+            + "."
+            if request.approvals_pending
+            else ""
+        )
+        answer = (
+            "Ticket preparado con los antecedentes recopilados."
+            + approval_note
+            + " Revisa el resumen y usa Confirmar ticket o Cancelar."
+        )
+        logger.info(
+            "confirmation_requested",
+            extra={"thread_id": state["thread_id"], "action_id": pending_action["id"]},
+        )
+        return {
+            **updates,
+            "request": request.model_dump(),
+            "pending_action": pending_action,
+            "next_step": "end",
+            "final_answer": answer,
+            "messages": [AIMessage(content=answer)],
+            "activity": updates.get("activity", state.get("activity", []))
+            + ["Preparo el ticket y solicito confirmacion mediante la interfaz."],
+        }
+
     memories = (
         get_memories(settings.database_path, state["user_id"])
         if _asks_about_persistent_history(messages)
@@ -532,6 +866,7 @@ def agent_node(state: AgentState) -> dict:
         f"Plan actual: {json.dumps(state.get('plan', []), ensure_ascii=False)}\n"
         f"Memoria persistente: {json.dumps(memories, ensure_ascii=False)}\n"
         f"Accion pendiente: {json.dumps(pending, ensure_ascii=False)}\n"
+        f"Solicitud estructurada: {json.dumps(request.model_dump(), ensure_ascii=False)}\n"
         f"Conversacion:\n{_transcript(messages)}"
     )
     has_document_observation = any(
@@ -663,10 +998,12 @@ def route_after_agent(state: AgentState) -> str:
 
 def build_graph(checkpointer=None):
     builder = StateGraph(AgentState)
+    builder.add_node("request_context", request_context_node)
     builder.add_node("planner", planner_node)
     builder.add_node("agent", agent_node)
     builder.add_node("tools", ToolNode(TOOLS))
-    builder.add_edge(START, "planner")
+    builder.add_edge(START, "request_context")
+    builder.add_edge("request_context", "planner")
     builder.add_edge("planner", "agent")
     builder.add_conditional_edges("agent", route_after_agent, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")

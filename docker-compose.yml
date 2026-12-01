@@ -9,6 +9,8 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       FAISS_PERSIST_DIR: /code/storage/faiss_simple
       DATABASE_PATH: /code/storage/ragzor.db
+      OBSERVABILITY_DATABASE_PATH: /code/storage/observability.db
+      OBSERVABILITY_LOG_PATH: /code/storage/logs/ragzor.jsonl
       DATA_DIR: /code/data
     ports:
       - "8000:8000"

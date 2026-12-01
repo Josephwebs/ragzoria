@@ -41,6 +41,7 @@ class PendingAction(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     thread_id: str
+    trace_id: str
     used_rag: bool
     plan: list[str] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)

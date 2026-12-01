@@ -1,7 +1,8 @@
-import { RefreshCcw } from "lucide-react";
+import { Activity, MessageSquare, RefreshCcw } from "lucide-react";
 import { useState } from "react";
 import { sendChat } from "./api/client";
 import { ChatMessage, ChatWindow } from "./components/ChatWindow";
+import { ObservabilityDashboard } from "./components/ObservabilityDashboard";
 
 function newThreadId() {
   return crypto.randomUUID();
@@ -13,6 +14,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [threadId, setThreadId] = useState(newThreadId);
+  const [view, setView] = useState<"chat" | "observability">("chat");
   const userId = "demo-user";
 
   async function submitMessage(rawMessage: string, confirmation?: "confirm" | "cancel") {
@@ -42,7 +44,11 @@ export default function App() {
 
   return <main className="app-layout">
     <header className="topbar">
-      <h1>Ragzor Assistant</h1>
+      <div className="brand"><span>R</span><div><h1>Ragzor</h1><small>Asistente TI observable</small></div></div>
+      <nav className="main-nav" aria-label="Navegacion principal">
+        <button className={view === "chat" ? "active" : ""} onClick={() => setView("chat")}><MessageSquare size={16} />Chat</button>
+        <button className={view === "observability" ? "active" : ""} onClick={() => setView("observability")}><Activity size={16} />Observabilidad</button>
+      </nav>
       <div className="topbar-actions">
         <span role="status">{loading ? "Consultando..." : "Listo"}</span>
         <button disabled={loading} title="Nueva conversacion" aria-label="Nueva conversacion"
@@ -52,9 +58,9 @@ export default function App() {
       </div>
     </header>
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="workspace">
-      <ChatWindow messages={messages} input={input} loading={loading}
-        onInputChange={setInput} onSubmit={handleSubmit} onConfirmation={handleConfirmation} />
-    </div>
+    {view === "chat" ? <div className="workspace">
+        <ChatWindow messages={messages} input={input} loading={loading}
+          onInputChange={setInput} onSubmit={handleSubmit} onConfirmation={handleConfirmation} />
+      </div> : <ObservabilityDashboard />}
   </main>;
 }

@@ -38,6 +38,31 @@ class PostToolDecision(BaseModel):
     ticket_details: str = Field(default="", max_length=4000)
 
 
+class SupportRequest(BaseModel):
+    """Structured facts supplied by the user for one support request."""
+    request_type: Optional[Literal["privileged_server_access", "sap_access"]] = None
+    target_environment: Optional[Literal["produccion", "pruebas"]] = None
+    server: Optional[str] = None
+    administrative_account: Optional[str] = None
+    duration: Optional[str] = None
+    usage_window: Optional[str] = None
+    incident_id: Optional[str] = None
+    business_justification: Optional[str] = None
+    change_id: Optional[str] = None
+    rollback_plan: Optional[str] = None
+    sap_module: Optional[str] = None
+    sap_company: Optional[str] = None
+    cost_center: Optional[str] = None
+    approvals: list[str] = Field(default_factory=list)
+    approvals_pending: list[str] = Field(default_factory=list)
+    missing_fields: list[str] = Field(default_factory=list)
+    request_status: Literal[
+        "collecting", "ready", "pending_confirmation", "created", "cancelled"
+    ] = "collecting"
+    needs_documentation: bool = False
+    changes: list[str] = Field(default_factory=list)
+
+
 class AgentState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     user_id: str
@@ -48,5 +73,6 @@ class AgentState(TypedDict, total=False):
     final_answer: str
     activity: list[str]
     tools_used: list[str]
+    request: dict
     confirmation: Optional[Literal["confirm", "cancel"]]
     next_step: str

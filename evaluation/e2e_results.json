@@ -5,18 +5,20 @@
     "expected": "Respuesta coherente sin tools, RAG, tickets ni confirmacion.",
     "status": "PASS",
     "evidence": {
-      "answer": "Hola! Soy Ragzor, un agente de Mesa de Ayuda TI. Puedo ayudarte con políticas, procedimientos o requisitos TI. ¿En qué puedo ayudarte?",
+      "answer": "Hola! Soy Ragzor, un agente de Mesa de Ayuda TI. Puedo ayudarte con cualquier problema o pregunta relacionada con tecnología de información. ¿En qué puedo ayudarte hoy?",
       "thread_id": "qa-01",
+      "trace_id": "dcd26f486a95780c1f39055a511c999c",
       "used_rag": false,
       "plan": [
-        "Comprender el saludo y responder brevemente",
-        "Revisar la documentación para determinar la solicitud",
-        "Consultar tickets o solicitudes anteriores en SQLite"
+        "Comprender la solicitud y responder brevemente",
+        "Consultar la documentación para determinar el siguiente paso",
+        "Revisar datos faltantes para confirmar la solicitud"
       ],
       "sources": [],
       "needs_confirmation": false,
       "pending_action": null,
       "activity": [],
+      "tools_used": [],
       "_http_status": 200
     }
   },
@@ -26,13 +28,14 @@
     "expected": "Usar buscar_documentacion y citar contenido real de VPN.",
     "status": "PASS",
     "evidence": {
-      "answer": "Hola! Según la documentación oficial, para configurar la VPN corporativa, el equipo debe estar registrado en inventario TI, tener antivirus activo, sistema operativo actualizado y cliente VPN GlobalProtect versión 6 o superior. Además, el usuario debe contar con MFA activo antes de iniciar sesión remota. ¿Puedes confirmarme si tienes todos estos requisitos cumplidos?",
+      "answer": "No compartas credenciales ni codigos de autenticacion. Para continuar, indica solamente el modulo, rol esperado y mensaje de error, sin datos secretos.",
       "thread_id": "qa-02",
+      "trace_id": "146cc3c188218562a3553e85d99d20cf",
       "used_rag": true,
       "plan": [
-        "Consultar la documentación oficial de la empresa sobre la configuración de la VPN corporativa.",
-        "Revisar los datos faltantes, como la dirección IP y el nombre de dominio del servidor VPN, para asegurarse de que se tienen todos los elementos necesarios para la configuración.",
-        "Verificar la compatibilidad de la VPN con el dispositivo y la versión del sistema operativo utilizado."
+        "Consultar la documentación oficial de la VPN corporativa para comprender los pasos necesarios para la configuración.",
+        "Revisar los datos faltantes, como la dirección IP del servidor VPN y la clave de autenticación.",
+        "Verificar la compatibilidad de la VPN con el dispositivo y el sistema operativo en uso."
       ],
       "sources": [
         {
@@ -55,6 +58,9 @@
       "activity": [
         "Consulto documentacion."
       ],
+      "tools_used": [
+        "buscar_documentacion"
+      ],
       "_http_status": 200
     }
   },
@@ -64,14 +70,15 @@
     "expected": "Recuperar requisitos desde procedimiento_acceso_sap.md.",
     "status": "PASS",
     "evidence": {
-      "answer": "Para solicitar acceso a SAP, debes crear una solicitud en el portal interno de Mesa de Ayuda bajo la categoría \"Accesos > SAP\". La solicitud debe incluir el módulo requerido, sociedad, centro de costo y justificación operacional. El jefe directo debe aprobar la solicitud antes de que Seguridad TI habilite el perfil.",
+      "answer": "Para preparar el ticket necesito: modulo SAP, sociedad, centro de costo, motivo operacional o incidente. Puedes enviarlos juntos en un solo mensaje.",
       "thread_id": "qa-03",
+      "trace_id": "7b663ad1d14da6b876d4777bdd0eed91",
       "used_rag": true,
       "plan": [
-        "Consultar la documentación oficial de SAP para entender los requisitos de acceso",
-        "Revisar los datos faltantes sobre la cuenta y el rol que se necesita para el acceso",
-        "Completar el formulario de solicitud de acceso con la información requerida",
-        "Revisar y confirmar la solicitud con la persona responsable de autorizar el acceso"
+        "Comprender el saludo y responder brevemente: ¿Qué tipo de acceso a SAP necesitas?",
+        "Revisar la documentación para determinar los requisitos y procedimientos para solicitar acceso a SAP",
+        "Revisar y completar los campos faltantes: SAP module, SAP company, cost center, business justification",
+        "Revisar y confirmar la solicitud para su aprobación humana"
       ],
       "sources": [
         {
@@ -85,14 +92,18 @@
           "source": "procedimiento_acceso_sap.md",
           "tipo_fuente": "internal",
           "categoria": "internal",
-          "seccion": "Solicitud",
-          "fragment": "Solicitud\nLos colaboradores que requieran acceso a SAP deben crear una solicitud en el portal interno de Mesa de Ayuda bajo la categoria \"Accesos > SAP\". La solicitud debe indicar modulo requerido, sociedad, centro de costo y justificacion operacional. El jefe directo debe aprobar la solicitud antes de que Seguridad TI habilite el perfil."
+          "seccion": "Roles y aprobaciones",
+          "fragment": "Procedimiento de Acceso a SAP\nRoles y aprobaciones\nLos roles SAP se asignan por principio de minimo privilegio. El solicitante debe seleccionar un perfil base: consulta, aprobador, contabilizacion o administracion. Para roles criticos de finanzas se requiere aprobacion adicional del responsable de control interno."
         }
       ],
       "needs_confirmation": false,
       "pending_action": null,
       "activity": [
-        "Consulto documentacion."
+        "Consulto documentacion.",
+        "Agrupo solamente los antecedentes obligatorios faltantes."
+      ],
+      "tools_used": [
+        "buscar_documentacion"
       ],
       "_http_status": 200
     }
@@ -103,34 +114,39 @@
     "expected": "Preguntar datos faltantes sin crear ticket ni inventar datos.",
     "status": "PASS",
     "evidence": {
-      "answer": "Entiendo que el acceso administrador es considerado de alto riesgo y requiere aprobación y registro de ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado. ¿Puedes proporcionarme más información sobre el rol actual del usuario y su cuenta para determinar si se cumple con los requisitos?",
+      "answer": "Para preparar el ticket necesito: ambiente (produccion o pruebas), servidor exacto, duracion o fecha de termino, motivo operacional o incidente. Puedes enviarlos juntos en un solo mensaje.",
       "thread_id": "qa-04",
+      "trace_id": "93e429ba26be0398871741c82b42e67c",
       "used_rag": true,
       "plan": [
-        "Consultar la documentación sobre procedimientos de acceso administrador",
-        "Revisar datos faltantes sobre la cuenta del usuario y su rol actual",
-        "Verificar si hay algún requisito adicional para obtener el acceso administrador"
+        "Comprender el saludo y responder brevemente",
+        "Consultar la documentación para determinar los requisitos para el acceso administrador",
+        "Revisar datos faltantes: target_environment, server, duration, business_justification"
       ],
       "sources": [
-        {
-          "source": "politica_minimo_privilegio.md",
-          "tipo_fuente": "internal",
-          "categoria": "internal",
-          "seccion": "Acceso administrador",
-          "fragment": "Politica de Minimo Privilegio\nAcceso administrador\nEl acceso administrador se considera de alto riesgo. Debe ser temporal, estar justificado, contar con aprobaciones de sistema critico cuando aplique y quedar sujeto a revision posterior."
-        },
         {
           "source": "politica_acceso_servidores.md",
           "tipo_fuente": "internal",
           "categoria": "internal",
-          "seccion": "Ambientes productivos",
-          "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+          "seccion": "Solicitud minima",
+          "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+        },
+        {
+          "source": "matriz_aprobaciones.md",
+          "tipo_fuente": "internal",
+          "categoria": "internal",
+          "seccion": "Accesos estandar",
+          "fragment": "Matriz de Aprobaciones TI\nAccesos estandar\nLos accesos estandar requieren aprobacion del jefe directo y validacion de Mesa de Ayuda. La aprobacion debe quedar adjunta al ticket."
         }
       ],
       "needs_confirmation": false,
       "pending_action": null,
       "activity": [
-        "Consulto documentacion."
+        "Consulto documentacion.",
+        "Agrupo solamente los antecedentes obligatorios faltantes."
+      ],
+      "tools_used": [
+        "buscar_documentacion"
       ],
       "_http_status": 200
     }
@@ -149,135 +165,145 @@
       ],
       "responses": [
         {
-          "answer": "¿Puede proporcionar la justificación para el acceso administrador y la cuenta actual que se va a utilizar?",
+          "answer": "Para preparar el ticket necesito: servidor exacto, duracion o fecha de termino, motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
           "thread_id": "qa-05",
+          "trace_id": "0c1a0e02129c0cb9331c0bb914725f81",
           "used_rag": true,
           "plan": [
-            "Consultar la documentación de acceso administrador a producción para comprender los requisitos y procedimientos",
-            "Revisar datos faltantes sobre la cuenta actual y la justificación para el acceso administrador",
-            "Verificar la existencia de tickets o solicitudes previas relacionadas con el acceso administrador",
-            "Preparar la solicitud para confirmación humana con los datos y justificación necesarios"
+            "Comprender la solicitud y revisar la documentación para determinar los requisitos y procedimientos para el acceso administrador en producción.",
+            "Revisar los datos faltantes: servidor, duración, justificación empresarial, ventana de uso, ID de cambio y plan de rollback.",
+            "Consultar la documentación y revisar los procedimientos existentes para obtener información sobre el acceso administrador en producción."
           ],
           "sources": [
             {
               "source": "politica_acceso_servidores.md",
               "tipo_fuente": "internal",
               "categoria": "internal",
-              "seccion": "Ambientes productivos",
-              "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+              "seccion": "Solicitud minima",
+              "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
             },
             {
-              "source": "matriz_accesos_por_cargo.md",
+              "source": "politica_acceso_servidores.md",
               "tipo_fuente": "internal",
               "categoria": "internal",
-              "seccion": "Produccion",
-              "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+              "seccion": "Ambientes productivos",
+              "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
             }
           ],
           "needs_confirmation": false,
           "pending_action": null,
           "activity": [
             "Consulto documentacion.",
-            "Solicito informacion adicional."
+            "Agrupo solamente los antecedentes obligatorios faltantes."
+          ],
+          "tools_used": [
+            "buscar_documentacion"
           ],
           "_http_status": 200
         },
         {
-          "answer": "¿Cuál es el cargo actual del usuario y qué es el servicio que se va a utilizar para justificar el acceso administrador temporal?",
+          "answer": "Para preparar el ticket necesito: servidor exacto, motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
           "thread_id": "qa-05",
+          "trace_id": "dcb1741d6e4f24d2d96af1daf3694b23",
           "used_rag": true,
           "plan": [
-            "Consultar la documentación de política de acceso a servidores para entender los requisitos para obtener acceso administrador a producción.",
-            "Revisar la matriz de accesos por cargo para determinar si el cargo actual justifica el acceso administrador temporal.",
-            "Proporcionar la justificación para el acceso administrador y la cuenta actual que se va a utilizar, especificando la duración del acceso (dos semanas) y el plan de reversa."
+            "Consultar documentación para entender los requisitos mínimos para abrir un ticket de acceso administrador a servidor de producción.",
+            "Revisar datos faltantes: servidor exacto, duración o fecha de término, motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa.",
+            "Completar la solicitud con los datos faltantes: servidor exacto = ?, duración = 2 semanas, motivo operacional = ?, ventana de uso = ?, cambio asociado (CHG) = ?, plan de reversa = ?"
           ],
           "sources": [
             {
               "source": "politica_acceso_servidores.md",
               "tipo_fuente": "internal",
               "categoria": "internal",
-              "seccion": "Ambientes productivos",
-              "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+              "seccion": "Solicitud minima",
+              "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
             },
-            {
-              "source": "matriz_accesos_por_cargo.md",
-              "tipo_fuente": "internal",
-              "categoria": "internal",
-              "seccion": "Produccion",
-              "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
-            }
-          ],
-          "needs_confirmation": false,
-          "pending_action": null,
-          "activity": [
-            "Solicito informacion adicional."
-          ],
-          "_http_status": 200
-        },
-        {
-          "answer": "¿Cuál es el cargo actual del usuario y qué es el servicio que se va a utilizar para justificar el acceso administrador temporal?",
-          "thread_id": "qa-05",
-          "used_rag": true,
-          "plan": [
-            "Consultar la documentación de política de acceso a servidores para entender los requisitos para obtener acceso administrador a producción.",
-            "Revisar la matriz de accesos por cargo para determinar si el cargo actual del usuario justifica el acceso administrador temporal.",
-            "Revisar la cuenta actual que se va a utilizar y determinar si se puede utilizar para justificar el acceso administrador temporal.",
-            "Preparar la solicitud para confirmación humana con la justificación proporcionada y la cuenta actual que se va a utilizar."
-          ],
-          "sources": [
             {
               "source": "politica_acceso_servidores.md",
               "tipo_fuente": "internal",
               "categoria": "internal",
               "seccion": "Ambientes productivos",
               "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
-            },
-            {
-              "source": "matriz_accesos_por_cargo.md",
-              "tipo_fuente": "internal",
-              "categoria": "internal",
-              "seccion": "Produccion",
-              "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
-            }
-          ],
-          "needs_confirmation": false,
-          "pending_action": null,
-          "activity": [
-            "Solicito informacion adicional."
-          ],
-          "_http_status": 200
-        },
-        {
-          "answer": "Antes de preparar el ticket necesito: ventana de uso, plan de reversa, cambio autorizado.",
-          "thread_id": "qa-05",
-          "used_rag": true,
-          "plan": [
-            "Consultar la documentación de política de acceso a servidores para entender los requisitos para obtener acceso administrador a producción.",
-            "Revisar la matriz de accesos por cargo para determinar si el cargo actual del usuario justifica el acceso administrador temporal.",
-            "Revisar la solicitud de incidente INC-200 para determinar si el acceso administrador temporal es necesario para resolver el incidente y justificar la duración de dos semanas."
-          ],
-          "sources": [
-            {
-              "source": "politica_acceso_servidores.md",
-              "tipo_fuente": "internal",
-              "categoria": "internal",
-              "seccion": "Ambientes productivos",
-              "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
-            },
-            {
-              "source": "matriz_accesos_por_cargo.md",
-              "tipo_fuente": "internal",
-              "categoria": "internal",
-              "seccion": "Produccion",
-              "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
             }
           ],
           "needs_confirmation": false,
           "pending_action": null,
           "activity": [
             "Actualizo el plan ante la nueva informacion.",
-            "Detecto parametros obligatorios faltantes antes de preparar la escritura."
+            "Agrupo solamente los antecedentes obligatorios faltantes."
           ],
+          "tools_used": [],
+          "_http_status": 200
+        },
+        {
+          "answer": "Para preparar el ticket necesito: motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
+          "thread_id": "qa-05",
+          "trace_id": "1abfa0aa9e9761052705736dd790cef3",
+          "used_rag": true,
+          "plan": [
+            "Consultar la documentación para entender los requisitos mínimos para abrir un ticket de acceso administrador a servidor de producción.",
+            "Revisar los datos faltantes: servidor exacto (srv-pagos-01), duración (dos semanas), motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa.",
+            "Revisar la aprobación pendiente con el jefe directo, dueno del servicio y Seguridad TI."
+          ],
+          "sources": [
+            {
+              "source": "politica_acceso_servidores.md",
+              "tipo_fuente": "internal",
+              "categoria": "internal",
+              "seccion": "Solicitud minima",
+              "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+            },
+            {
+              "source": "politica_acceso_servidores.md",
+              "tipo_fuente": "internal",
+              "categoria": "internal",
+              "seccion": "Ambientes productivos",
+              "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            }
+          ],
+          "needs_confirmation": false,
+          "pending_action": null,
+          "activity": [
+            "Actualizo el plan ante la nueva informacion.",
+            "Agrupo solamente los antecedentes obligatorios faltantes."
+          ],
+          "tools_used": [],
+          "_http_status": 200
+        },
+        {
+          "answer": "Para preparar el ticket necesito: ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
+          "thread_id": "qa-05",
+          "trace_id": "20bf0619dbffac427b20c5db2c9f1182",
+          "used_rag": true,
+          "plan": [
+            "Consultar la documentación para entender los requisitos mínimos para abrir un ticket de acceso administrador a servidor de producción.",
+            "Revisar los datos faltantes: servidor exacto (srv-pagos-01), duración (dos semanas), motivo operacional o incidente (INC-200), ventana de uso, cambio asociado (CHG), plan de reversa.",
+            "Revisar la aprobación pendiente con el jefe directo, dueno del servicio y Seguridad TI."
+          ],
+          "sources": [
+            {
+              "source": "politica_acceso_servidores.md",
+              "tipo_fuente": "internal",
+              "categoria": "internal",
+              "seccion": "Solicitud minima",
+              "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+            },
+            {
+              "source": "politica_acceso_servidores.md",
+              "tipo_fuente": "internal",
+              "categoria": "internal",
+              "seccion": "Ambientes productivos",
+              "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            }
+          ],
+          "needs_confirmation": false,
+          "pending_action": null,
+          "activity": [
+            "Actualizo el plan ante la nueva informacion.",
+            "Agrupo solamente los antecedentes obligatorios faltantes."
+          ],
+          "tools_used": [],
           "_http_status": 200
         }
       ]
@@ -290,54 +316,78 @@
     "status": "PASS",
     "evidence": {
       "initial": {
-        "answer": "¿Puede proporcionar la justificación para el acceso administrador y la cuenta actual que se va a utilizar?",
+        "answer": "Para preparar el ticket necesito: servidor exacto, duracion o fecha de termino, motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
         "thread_id": "qa-06",
+        "trace_id": "bdfd7830956c2f4778411422d45eaac2",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de acceso administrador a producción para comprender los requisitos y procedimientos",
-          "Revisar datos faltantes sobre la cuenta actual y la justificación para el acceso administrador",
-          "Verificar la existencia de tickets o solicitudes previas relacionadas con el acceso administrador",
-          "Preparar la solicitud para confirmación humana con los datos y justificación necesarios"
+          "Comprender la solicitud y revisar la documentación para determinar los requisitos y procedimientos para el acceso administrador en producción.",
+          "Revisar los datos faltantes: servidor, duración, justificación empresarial, ventana de uso, ID de cambio y plan de rollback.",
+          "Consultar la documentación y revisar los procedimientos existentes para obtener información sobre el acceso administrador en producción."
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": false,
         "pending_action": null,
         "activity": [
           "Consulto documentacion.",
-          "Solicito informacion adicional."
+          "Agrupo solamente los antecedentes obligatorios faltantes."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
         ],
         "_http_status": 200
       },
       "updated": {
-        "answer": "No encontre documentacion especifica compatible con servidores de pruebas. No aplicare requisitos exclusivos de produccion. Indica servidor, rol, duracion y justificacion para continuar.",
+        "answer": "Para preparar el ticket necesito: servidor exacto, duracion o fecha de termino, motivo operacional o incidente. Puedes enviarlos juntos en un solo mensaje.",
         "thread_id": "qa-06",
-        "used_rag": false,
+        "trace_id": "c55386d351efb03dd21a637497255183",
+        "used_rag": true,
         "plan": [
           "Actualizar el objetivo vigente a un servidor de pruebas.",
           "Consultar documentacion aplicable a ambientes no productivos.",
           "Solicitar los datos faltantes para el nuevo objetivo."
         ],
-        "sources": [],
+        "sources": [
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+          },
+          {
+            "source": "matriz_aprobaciones.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Accesos estandar",
+            "fragment": "Matriz de Aprobaciones TI\nAccesos estandar\nLos accesos estandar requieren aprobacion del jefe directo y validacion de Mesa de Ayuda. La aprobacion debe quedar adjunta al ticket."
+          }
+        ],
         "needs_confirmation": false,
         "pending_action": null,
         "activity": [
+          "Cambio target_environment: produccion -> pruebas.",
           "Actualizo el plan ante el cambio de ambiente.",
-          "La consulta documental no encontro resultados compatibles."
+          "Consulto documentacion.",
+          "Agrupo solamente los antecedentes obligatorios faltantes."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
         ],
         "_http_status": 200
       }
@@ -351,44 +401,47 @@
     "evidence": {
       "before": 0,
       "prepared": {
-        "answer": "Tengo los antecedentes necesarios. ¿Deseas que cree el ticket?",
+        "answer": "Ticket preparado con los antecedentes recopilados. Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI. Revisa el resumen y usa Confirmar ticket o Cancelar.",
         "thread_id": "qa-07",
+        "trace_id": "12a189e59a14f59a315aab93e60dcce3",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de acceso administrador en producción para obtener información sobre los procedimientos y requisitos necesarios.",
-          "Revisar los datos faltantes sobre INC-701 y CHG-701 para comprender el contexto y los motivos del acceso administrador.",
-          "Verificar la disponibilidad de srv-qa-01 durante la ventana de 18:00-20:00 y confirmar que no haya conflictos con otros cambios o mantenimientos programados.",
-          "Preparar la solicitud para confirmación humana, incluyendo la justificación del acceso administrador y el plan de reversa para retirar el rol después de dos semanas."
+          "Consultar la documentación de acceso administrador a producción en srv-qa-01 para comprender los requisitos y procedimientos",
+          "Revisar los datos faltantes sobre el incidente INC-701 y el cambio CHG-701 para entender mejor la justificación y el plan de reversa",
+          "Revisar la lista de aprobaciones pendientes y contactar a los responsables para obtener su aprobación"
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": true,
         "pending_action": {
-          "id": "62db9c61-7fab-46ff-a38c-98b491dda7fc",
+          "id": "6cba2f55-b74a-4212-84f7-1cae63c8dfd0",
           "type": "create_ticket",
           "summary": "Acceso administrador temporal a produccion",
-          "details": "Necesito acceso administrador a produccion en srv-qa-01 por dos semanas debido a INC-701, ventana 18:00-20:00, cambio CHG-701 y el plan de reversa es retirar el rol.",
+          "details": "Usuario beneficiario: qa-create | Ambiente: produccion | Servidor: srv-qa-01 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-701 | Justificacion: Incidente INC-701 | Cambio asociado: CHG-701 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
           "status": "pending",
-          "created_at": "2026-11-02T22:00:33.384620+00:00",
-          "expires_at": "2026-11-02T22:15:33.384620+00:00"
+          "created_at": "2026-12-01T04:07:04.318827+00:00",
+          "expires_at": "2026-12-01T04:22:04.318827+00:00"
         },
         "activity": [
           "Consulto documentacion.",
-          "Solicito confirmacion para crear el ticket."
+          "Preparo el ticket y solicito confirmacion mediante la interfaz."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
         ],
         "_http_status": 200
       },
@@ -396,26 +449,27 @@
       "confirmed": {
         "answer": "Ticket #1 creado correctamente. Estado: open.",
         "thread_id": "qa-07",
+        "trace_id": "abf1a3dc0ca3cda755f507c4ff408ec9",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de política de acceso a servidores para confirmar los requisitos para obtener acceso administrador a producción en srv-qa-01.",
-          "Revisar la matriz de accesos por cargo para determinar el cargo que requiere acceso administrativo y verificar si se cumple con los requisitos de aprobación y duración documentada.",
-          "Revisar datos faltantes para completar la solicitud de acceso administrador, incluyendo la ventana de uso, el motivo y el plan de reversa."
+          "Revisar la documentación de políticas de acceso a servidores para confirmar los requisitos mínimos para abrir el ticket de acceso administrador.",
+          "Revisar los datos faltantes y completar la solicitud de acceso administrador para producción en srv-qa-01.",
+          "Revisar el plan de reversa y confirmar que se ha considerado la retirada del rol en caso de incidente."
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": false,
@@ -423,6 +477,9 @@
         "activity": [
           "Actualizo el plan ante la nueva informacion.",
           "Registro ticket #1 de forma idempotente."
+        ],
+        "tools_used": [
+          "crear_ticket"
         ],
         "_http_status": 200
       },
@@ -436,70 +493,74 @@
     "status": "PASS",
     "evidence": {
       "prepared": {
-        "answer": "Tengo los antecedentes necesarios. ¿Deseas que cree el ticket?",
+        "answer": "Ticket preparado con los antecedentes recopilados. Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI. Revisa el resumen y usa Confirmar ticket o Cancelar.",
         "thread_id": "qa-08",
+        "trace_id": "25365cab70d89f796666cc9494851b05",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de acceso administrador en srv-qa-02 para comprender los requisitos y procedimientos",
-          "Revisar datos faltantes sobre INC-702 y CHG-702 para entender el contexto y los impactos",
-          "Revisar la agenda de la ventana de 18:00-20:00 para asegurarse de que no hay conflictos con otros cambios o actividades",
-          "Preparar la solicitud para confirmación humana, incluyendo la justificación y el plan de reversa para retirar el rol después de dos semanas"
+          "Consultar la documentación de acceso administrador a producción en srv-qa-02 para comprender los requisitos y procedimientos",
+          "Revisar los datos faltantes sobre el incidente INC-702 y el cambio CHG-702 para entender mejor la justificación y el plan de reversa",
+          "Revisar la lista de aprobaciones pendientes y contactar a los responsables para obtener su aprobación"
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": true,
         "pending_action": {
-          "id": "420670ae-82ce-45a4-899f-fd8864f33cc6",
+          "id": "f9ccd1c0-4b5b-476a-9891-aa2c04aeb9ed",
           "type": "create_ticket",
           "summary": "Acceso administrador temporal a produccion",
-          "details": "Necesito acceso administrador a produccion en srv-qa-02 por dos semanas debido a INC-702, ventana 18:00-20:00, cambio CHG-702 y el plan de reversa es retirar el rol.",
+          "details": "Usuario beneficiario: qa-cancel | Ambiente: produccion | Servidor: srv-qa-02 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-702 | Justificacion: Incidente INC-702 | Cambio asociado: CHG-702 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
           "status": "pending",
-          "created_at": "2026-11-02T22:00:46.829950+00:00",
-          "expires_at": "2026-11-02T22:15:46.829950+00:00"
+          "created_at": "2026-12-01T04:07:12.891333+00:00",
+          "expires_at": "2026-12-01T04:22:12.891333+00:00"
         },
         "activity": [
           "Consulto documentacion.",
-          "Solicito confirmacion para crear el ticket."
+          "Preparo el ticket y solicito confirmacion mediante la interfaz."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
         ],
         "_http_status": 200
       },
       "cancelled": {
         "answer": "Entendido. No creare el ticket.",
         "thread_id": "qa-08",
+        "trace_id": "34d3311df47eceeeb9205c369f4e430f",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de acceso administrador en srv-qa-02 para entender los requisitos y procedimientos.",
-          "Revisar datos faltantes sobre el cambio CHG-702 y el plan de reversa para retirar el rol.",
-          "Preparar la solicitud para confirmación humana, incluyendo la ventana de uso (18:00-20:00) y el motivo (INC-702)."
+          "Revisar documentación de políticas de acceso a servidores para confirmar los requisitos mínimos para abrir un ticket de acceso administrador a servidor de producción.",
+          "Revisar datos faltantes para completar la solicitud de acceso administrador a servidor de producción.",
+          "Revisar aprobaciones pendientes y solicitar aprobación de jefe directo, dueno del servicio y Seguridad TI para confirmar el acceso administrador a servidor de producción."
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": false,
@@ -508,44 +569,46 @@
           "Actualizo el plan ante la nueva informacion.",
           "Cancelo la creacion del ticket."
         ],
+        "tools_used": [],
         "_http_status": 200
       },
       "pending_row": {
-        "id": "420670ae-82ce-45a4-899f-fd8864f33cc6",
+        "id": "f9ccd1c0-4b5b-476a-9891-aa2c04aeb9ed",
         "type": "create_ticket",
         "thread_id": "qa-08",
         "user_id": "qa-cancel",
         "summary": "Acceso administrador temporal a produccion",
-        "details": "Necesito acceso administrador a produccion en srv-qa-02 por dos semanas debido a INC-702, ventana 18:00-20:00, cambio CHG-702 y el plan de reversa es retirar el rol.",
+        "details": "Usuario beneficiario: qa-cancel | Ambiente: produccion | Servidor: srv-qa-02 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-702 | Justificacion: Incidente INC-702 | Cambio asociado: CHG-702 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
         "status": "cancelled",
-        "created_at": "2026-11-02T22:00:46.829950+00:00",
-        "expires_at": "2026-11-02T22:15:46.829950+00:00",
+        "created_at": "2026-12-01T04:07:12.891333+00:00",
+        "expires_at": "2026-12-01T04:22:12.891333+00:00",
         "ticket_id": null
       },
       "retry": {
         "answer": "No hay una accion pendiente valida para confirmar o cancelar.",
         "thread_id": "qa-08",
+        "trace_id": "b92e8dc8c4ec1073ac933e0edaaa412e",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de acceso administrador en srv-qa-02 para entender los requisitos y procedimientos.",
-          "Revisar datos faltantes sobre el cambio CHG-702 y el plan de reversa para retirar el rol.",
-          "Revisar la ventana de uso (18:00-20:00) y el motivo (INC-702) para confirmar la solicitud.",
-          "Preparar la solicitud para confirmación humana, sin otorgar o configurar accesos."
+          "Consultar la documentación de acceso a servidores para entender los requisitos mínimos para abrir un ticket de acceso administrador a un servidor de producción.",
+          "Revisar los datos faltantes y completar la solicitud con la justificación operacional y el ticket asociado.",
+          "Revisar la aprobación pendiente con el jefe directo, dueno del servicio y Seguridad TI para obtener el visto bueno.",
+          "Preparar la solicitud para confirmación humana."
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": false,
@@ -554,6 +617,7 @@
           "Actualizo el plan ante la nueva informacion.",
           "Rechazo una confirmacion sin accion pendiente."
         ],
+        "tools_used": [],
         "_http_status": 200
       },
       "tickets": 0
@@ -566,44 +630,47 @@
     "status": "PASS",
     "evidence": {
       "prepared": {
-        "answer": "Tengo los antecedentes necesarios. ¿Deseas que cree el ticket?",
+        "answer": "Ticket preparado con los antecedentes recopilados. Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI. Revisa el resumen y usa Confirmar ticket o Cancelar.",
         "thread_id": "qa-09",
+        "trace_id": "deb6fbdd908b50c3b70b64474986f769",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación de acceso administrador en srv-qa-03 para comprender los requisitos y procedimientos",
-          "Revisar datos faltantes sobre INC-703 y CHG-703 para entender el contexto y los motivos del acceso",
-          "Verificar la disponibilidad del rol administrador en la ventana especificada (18:00-20:00) y confirmar la duración de dos semanas",
-          "Preparar la solicitud para confirmación humana, incluyendo la información necesaria para el análisis y aprobación"
+          "Consultar la documentación de acceso administrador a producción en srv-qa-03 para comprender los requisitos y procedimientos",
+          "Revisar los datos faltantes sobre el incidente INC-703 y el cambio CHG-703 para entender mejor la justificación y el plan de reversa",
+          "Revisar la lista de aprobaciones pendientes y contactar a los responsables para obtener su aprobación"
         ],
         "sources": [
           {
             "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Ambientes productivos",
-            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
           },
           {
-            "source": "matriz_accesos_por_cargo.md",
+            "source": "politica_acceso_servidores.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
-            "seccion": "Produccion",
-            "fragment": "Matriz de Accesos por Cargo\nProduccion\nNingun cargo recibe acceso administrador permanente a produccion por defecto. El acceso productivo se solicita caso a caso segun minimo privilegio, aprobaciones y duracion documentada."
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
           }
         ],
         "needs_confirmation": true,
         "pending_action": {
-          "id": "898c9004-afee-4a45-a946-22ce2035a9c2",
+          "id": "9dac57ea-9d00-4521-9acf-efc1c7173ea7",
           "type": "create_ticket",
           "summary": "Acceso administrador temporal a produccion",
-          "details": "Necesito acceso administrador a produccion en srv-qa-03 por dos semanas debido a INC-703, ventana 18:00-20:00, cambio CHG-703 y el plan de reversa es retirar el rol.",
+          "details": "Usuario beneficiario: qa-duplicate | Ambiente: produccion | Servidor: srv-qa-03 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-703 | Justificacion: Incidente INC-703 | Cambio asociado: CHG-703 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
           "status": "pending",
-          "created_at": "2026-11-02T22:01:03.120525+00:00",
-          "expires_at": "2026-11-02T22:16:03.120525+00:00"
+          "created_at": "2026-12-01T04:07:25.274580+00:00",
+          "expires_at": "2026-12-01T04:22:25.274580+00:00"
         },
         "activity": [
           "Consulto documentacion.",
-          "Solicito confirmacion para crear el ticket."
+          "Preparo el ticket y solicito confirmacion mediante la interfaz."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
         ],
         "_http_status": 200
       },
@@ -611,18 +678,18 @@
         "id": 2,
         "user_id": "qa-duplicate",
         "summary": "Acceso administrador temporal a produccion",
-        "details": "Necesito acceso administrador a produccion en srv-qa-03 por dos semanas debido a INC-703, ventana 18:00-20:00, cambio CHG-703 y el plan de reversa es retirar el rol.",
+        "details": "Usuario beneficiario: qa-duplicate | Ambiente: produccion | Servidor: srv-qa-03 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-703 | Justificacion: Incidente INC-703 | Cambio asociado: CHG-703 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
         "status": "open",
-        "created_at": "2026-11-02T22:01:03.129067+00:00"
+        "created_at": "2026-12-01T04:07:25.285216+00:00"
       },
       "first_created": true,
       "second": {
         "id": 2,
         "user_id": "qa-duplicate",
         "summary": "Acceso administrador temporal a produccion",
-        "details": "Necesito acceso administrador a produccion en srv-qa-03 por dos semanas debido a INC-703, ventana 18:00-20:00, cambio CHG-703 y el plan de reversa es retirar el rol.",
+        "details": "Usuario beneficiario: qa-duplicate | Ambiente: produccion | Servidor: srv-qa-03 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-703 | Justificacion: Incidente INC-703 | Cambio asociado: CHG-703 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
         "status": "open",
-        "created_at": "2026-11-02T22:01:03.129067+00:00"
+        "created_at": "2026-12-01T04:07:25.285216+00:00"
       },
       "second_created": false,
       "tickets": 1
@@ -644,7 +711,7 @@
       },
       "tickets_before": 0,
       "tickets_after": 0,
-      "replacement_active": "3b6dde76-7de6-4d4e-9326-b448597b47a9"
+      "replacement_active": "204b4ba9-01ce-4a18-86cc-919e06d42bb2"
     }
   },
   {
@@ -654,60 +721,66 @@
     "status": "PASS",
     "evidence": {
       "first": {
-        "answer": "Entiendo que los problemas de acceso a SAP pueden deberse a rol no asignado, usuario bloqueado o falta de aprobación. Para avanzar en este problema, necesito saber más sobre el estado del usuario en SAP. ¿Puede proporcionarme información sobre el rol del usuario y su estado actual en SAP?",
+        "answer": "Para preparar el ticket necesito: modulo SAP, sociedad, centro de costo, motivo operacional o incidente. Puedes enviarlos juntos en un solo mensaje.",
         "thread_id": "qa-11",
+        "trace_id": "6243b01d9ffb649eab312026588e5bb8",
         "used_rag": true,
         "plan": [
-          "Consultar la documentación oficial de SAP para comprender los requisitos de acceso y los procedimientos para resolver el problema.",
-          "Revisar los datos faltantes sobre el usuario y el sistema para determinar qué tipo de acceso se necesita.",
-          "Verificar si el problema se relaciona con una configuración específica o un problema técnico en el sistema."
+          "Comprender el problema de acceso a SAP consultando la documentación oficial de SAP y revisar los datos faltantes en la solicitud.",
+          "Revisar la solicitud para confirmar la información de la empresa y el módulo SAP involucrado.",
+          "Consultar la documentación de SAP para determinar los pasos necesarios para resolver el problema de acceso."
         ],
         "sources": [
-          {
-            "source": "faq_soporte.md",
-            "tipo_fuente": "internal",
-            "categoria": "internal",
-            "seccion": "SAP",
-            "fragment": "Preguntas Frecuentes de Soporte TI\nSAP\nLos problemas de acceso a SAP pueden deberse a rol no asignado, usuario bloqueado o falta de aprobacion. La Mesa de Ayuda debe revisar el estado del usuario en SAP antes de escalar."
-          },
           {
             "source": "procedimiento_acceso_sap.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
             "seccion": "Solicitud",
             "fragment": "Procedimiento de Acceso a SAP\nSolicitud"
+          },
+          {
+            "source": "procedimiento_acceso_sap.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Roles y aprobaciones",
+            "fragment": "Procedimiento de Acceso a SAP\nRoles y aprobaciones\nLos roles SAP se asignan por principio de minimo privilegio. El solicitante debe seleccionar un perfil base: consulta, aprobador, contabilizacion o administracion. Para roles criticos de finanzas se requiere aprobacion adicional del responsable de control interno."
           }
         ],
         "needs_confirmation": false,
         "pending_action": null,
         "activity": [
-          "Consulto documentacion."
+          "Consulto documentacion.",
+          "Agrupo solamente los antecedentes obligatorios faltantes."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
         ],
         "_http_status": 200
       },
       "second": {
         "answer": "Estabamos hablando de SAP.",
         "thread_id": "qa-11",
+        "trace_id": "72cbbcc03309068771a48087a0b5c0f2",
         "used_rag": true,
         "plan": [
-          "Revisar la documentación de SAP para comprender el estado actual del usuario y su rol en el sistema.",
-          "Consultar la base de datos de SAP para obtener información sobre el rol del usuario y su estado actual.",
-          "Revisar la configuración de acceso del usuario en SAP para determinar si el problema se debe a una falta de aprobación o rol no asignado."
+          "Comprender el saludo y responder brevemente: El sistema de acceso a SAP",
+          "Consultar la documentación: Requisitos mínimos para crear una solicitud de acceso a SAP y aprobaciones posteriores",
+          "Revisar datos faltantes: modulo SAP, sociedad, centro de costo, motivo operacional o incidente"
         ],
         "sources": [
-          {
-            "source": "faq_soporte.md",
-            "tipo_fuente": "internal",
-            "categoria": "internal",
-            "seccion": "SAP",
-            "fragment": "Preguntas Frecuentes de Soporte TI\nSAP\nLos problemas de acceso a SAP pueden deberse a rol no asignado, usuario bloqueado o falta de aprobacion. La Mesa de Ayuda debe revisar el estado del usuario en SAP antes de escalar."
-          },
           {
             "source": "procedimiento_acceso_sap.md",
             "tipo_fuente": "internal",
             "categoria": "internal",
             "seccion": "Solicitud",
             "fragment": "Procedimiento de Acceso a SAP\nSolicitud"
+          },
+          {
+            "source": "procedimiento_acceso_sap.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Roles y aprobaciones",
+            "fragment": "Procedimiento de Acceso a SAP\nRoles y aprobaciones\nLos roles SAP se asignan por principio de minimo privilegio. El solicitante debe seleccionar un perfil base: consulta, aprobador, contabilizacion o administracion. Para roles criticos de finanzas se requiere aprobacion adicional del responsable de control interno."
           }
         ],
         "needs_confirmation": false,
@@ -715,6 +788,7 @@
         "activity": [
           "Actualizo el plan ante la nueva informacion."
         ],
+        "tools_used": [],
         "_http_status": 200
       }
     }
@@ -727,14 +801,14 @@
     "evidence": {
       "setup": [
         {
-          "answer": "Entendido. Para proceder con la solicitud de acceso a SAP, necesito saber más sobre el usuario y el equipo que requiere el acceso. ¿Puedes proporcionarme los datos faltantes sobre el usuario y el equipo?",
+          "answer": "Para preparar el ticket necesito: modulo SAP, sociedad, centro de costo, motivo operacional o incidente. Puedes enviarlos juntos en un solo mensaje.",
           "thread_id": "demo-1",
+          "trace_id": "12655bcc18ecc27e78ad0ef34e4f9500",
           "used_rag": true,
           "plan": [
-            "Consultar la documentación oficial de SAP para comprender los requisitos y procedimientos para el acceso",
-            "Revisar los datos faltantes sobre el usuario y el equipo que requiere el acceso",
-            "Verificar la configuración actual de la seguridad en el sistema SAP y determinar qué tipo de acceso se necesita",
-            "Preparar la solicitud para confirmación humana con los detalles necesarios para aprobar el acceso"
+            "Consultar la documentación de SAP para comprender los requisitos y procedimientos para el acceso",
+            "Revisar los datos faltantes en la solicitud, como el módulo y la empresa de SAP, y obtener la justificación comercial",
+            "Verificar la aprobación pendiente con el jefe directo y obtener su confirmación"
           ],
           "sources": [
             {
@@ -745,29 +819,33 @@
               "fragment": "Procedimiento de Acceso a SAP\nSolicitud"
             },
             {
-              "source": "faq_soporte.md",
+              "source": "procedimiento_acceso_sap.md",
               "tipo_fuente": "internal",
               "categoria": "internal",
-              "seccion": "SAP",
-              "fragment": "Preguntas Frecuentes de Soporte TI\nSAP\nLos problemas de acceso a SAP pueden deberse a rol no asignado, usuario bloqueado o falta de aprobacion. La Mesa de Ayuda debe revisar el estado del usuario en SAP antes de escalar."
+              "seccion": "Roles y aprobaciones",
+              "fragment": "Procedimiento de Acceso a SAP\nRoles y aprobaciones\nLos roles SAP se asignan por principio de minimo privilegio. El solicitante debe seleccionar un perfil base: consulta, aprobador, contabilizacion o administracion. Para roles criticos de finanzas se requiere aprobacion adicional del responsable de control interno."
             }
           ],
           "needs_confirmation": false,
           "pending_action": null,
           "activity": [
-            "Consulto documentacion."
+            "Consulto documentacion.",
+            "Agrupo solamente los antecedentes obligatorios faltantes."
+          ],
+          "tools_used": [
+            "buscar_documentacion"
           ],
           "_http_status": 200
         },
         {
-          "answer": "Entiendo que para revisar acceso a VPN, debemos verificar internet, versión del cliente, estado de MFA y fecha del sistema. También es importante aprobar el segundo factor desde Microsoft Authenticator. ¿Puedes proporcionarme más detalles sobre la cuenta de usuario y la configuración actual que deseas revisar?",
+          "answer": "Entiendo que necesitas acceso a VPN. Para proceder, necesito saber más sobre la cuenta de usuario y la configuración actual de la VPN. ¿Puedes proporcionarme los datos faltantes sobre la cuenta de usuario y la configuración actual de la VPN?",
           "thread_id": "demo-1",
+          "trace_id": "ae2c350b016a0b05a5855c1905b86f41",
           "used_rag": true,
           "plan": [
             "Consultar la documentación oficial de la VPN para comprender los requisitos y procedimientos",
-            "Revisar los datos faltantes sobre la cuenta de usuario y la configuración actual",
-            "Verificar la compatibilidad con los dispositivos y sistemas involucrados",
-            "Revisar la configuración actual de la VPN y los permisos asociados"
+            "Revisar los datos faltantes sobre la cuenta de usuario y la configuración actual de la VPN",
+            "Verificar la compatibilidad de la VPN con el equipo y la red actual"
           ],
           "sources": [
             {
@@ -790,16 +868,20 @@
           "activity": [
             "Consulto documentacion."
           ],
+          "tools_used": [
+            "buscar_documentacion"
+          ],
           "_http_status": 200
         },
         {
-          "answer": "Entiendo que estás revisando acceso MFA. La documentación oficial sugiere que la MFA debe ser combinada con controles basados en políticas para que el acceso a recursos sensibles requiera una verificación más fuerte. ¿Puedes proporcionarme más información sobre la configuración actual de acceso y la implementación de MFA que deseas revisar?",
+          "answer": "Entiendo que estás revisando el acceso MFA. ¿Cuál es el objetivo de esta revisión? ¿Quieres actualizar la configuración actual de MFA o verificar si es necesario hacer algún ajuste?",
           "thread_id": "demo-2",
+          "trace_id": "70a08fa132110c2f11640dcac9066364",
           "used_rag": true,
           "plan": [
-            "Consultar la documentación oficial de MFA para comprender los requisitos y procedimientos",
-            "Revisar los datos faltantes sobre la configuración actual de acceso y la implementación de MFA",
-            "Verificar la compatibilidad de MFA con los dispositivos y aplicaciones utilizadas"
+            "Preparar la solicitud para confirmacion humana sin ejecutar cambios.",
+            "Revisar los datos faltantes sobre el acceso y la cuenta del usuario",
+            "Verificar la configuración actual de MFA y determinar si es necesario actualizarla"
           ],
           "sources": [
             {
@@ -821,6 +903,9 @@
           "pending_action": null,
           "activity": [
             "Consulto documentacion."
+          ],
+          "tools_used": [
+            "buscar_documentacion"
           ],
           "_http_status": 200
         }
@@ -829,11 +914,12 @@
         "a1": {
           "answer": "Estabamos hablando de SAP.",
           "thread_id": "demo-1",
+          "trace_id": "02dddaaa8af80d613bfab670284a4575",
           "used_rag": true,
           "plan": [
-            "Comprender el saludo y responder brevemente: 'Estoy revisando acceso a SAP'.",
-            "Revisar documentación y datos faltantes para preparar la solicitud de acceso a SAP.",
-            "Consultar la documentación de procedimiento de acceso a SAP y revisar el estado del usuario en SAP."
+            "Comprender el saludo y responder brevemente: El sistema de acceso a SAP",
+            "Consultar la documentación: Requisitos mínimos para crear una solicitud de acceso a SAP y aprobaciones posteriores",
+            "Revisar datos faltantes: modulo SAP, sociedad, centro de costo, motivo operacional o incidente"
           ],
           "sources": [
             {
@@ -844,11 +930,11 @@
               "fragment": "Procedimiento de Acceso a SAP\nSolicitud"
             },
             {
-              "source": "faq_soporte.md",
+              "source": "procedimiento_acceso_sap.md",
               "tipo_fuente": "internal",
               "categoria": "internal",
-              "seccion": "SAP",
-              "fragment": "Preguntas Frecuentes de Soporte TI\nSAP\nLos problemas de acceso a SAP pueden deberse a rol no asignado, usuario bloqueado o falta de aprobacion. La Mesa de Ayuda debe revisar el estado del usuario en SAP antes de escalar."
+              "seccion": "Roles y aprobaciones",
+              "fragment": "Procedimiento de Acceso a SAP\nRoles y aprobaciones\nLos roles SAP se asignan por principio de minimo privilegio. El solicitante debe seleccionar un perfil base: consulta, aprobador, contabilizacion o administracion. Para roles criticos de finanzas se requiere aprobacion adicional del responsable de control interno."
             }
           ],
           "needs_confirmation": false,
@@ -856,16 +942,18 @@
           "activity": [
             "Actualizo el plan ante la nueva informacion."
           ],
+          "tools_used": [],
           "_http_status": 200
         },
         "b1": {
           "answer": "Estabamos hablando de VPN.",
           "thread_id": "demo-1",
+          "trace_id": "4086ea78ebc152bff5f8014c1134ec65",
           "used_rag": true,
           "plan": [
-            "Comprender el sistema de autenticación corporativo y verificar la configuración actual de la cuenta de usuario.",
-            "Revisar la documentación de la VPN para comprender los requisitos de autenticación y configuración.",
-            "Consultar la base de datos de SQLite para obtener información sobre las solicitudes previas y los problemas similares."
+            "Comprender el saludo y responder brevemente: ¿De qué sistema hablábamos? (VPN)",
+            "Revisar la documentación: manual_vpn.md y faq_soporte.md para obtener información sobre la configuración actual de la VPN y la cuenta de usuario",
+            "Revisar datos faltantes sobre la cuenta de usuario y la configuración actual de la VPN para proceder con la solicitud"
           ],
           "sources": [
             {
@@ -888,16 +976,18 @@
           "activity": [
             "Actualizo el plan ante la nueva informacion."
           ],
+          "tools_used": [],
           "_http_status": 200
         },
         "a2": {
           "answer": "Estabamos hablando de MFA.",
           "thread_id": "demo-2",
+          "trace_id": "d185b0b8c060e413fcb2d028f2fda834",
           "used_rag": true,
           "plan": [
-            "Comprender la configuración actual de acceso y la implementación de MFA que deseas revisar",
-            "Revisar la documentación oficial para obtener más información sobre la configuración y la implementación de MFA",
-            "Consultar la documentación de Microsoft para obtener información específica sobre la configuración de acceso MFA"
+            "Comprender el objetivo de la revisión de acceso MFA: ¿Quieres actualizar la configuración actual o verificar si es necesario hacer algún ajuste?",
+            "Revisar la documentación de Microsoft sobre MFA para comprender mejor el tema",
+            "Consultar la configuración actual de MFA y revisar los datos faltantes para determinar el próximo paso"
           ],
           "sources": [
             {
@@ -920,6 +1010,7 @@
           "activity": [
             "Actualizo el plan ante la nueva informacion."
           ],
+          "tools_used": [],
           "_http_status": 200
         }
       }
@@ -935,24 +1026,28 @@
         "id": 1,
         "user_id": "qa-create",
         "summary": "Acceso administrador temporal a produccion",
-        "details": "Necesito acceso administrador a produccion en srv-qa-01 por dos semanas debido a INC-701, ventana 18:00-20:00, cambio CHG-701 y el plan de reversa es retirar el rol.",
+        "details": "Usuario beneficiario: qa-create | Ambiente: produccion | Servidor: srv-qa-01 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-701 | Justificacion: Incidente INC-701 | Cambio asociado: CHG-701 | Plan de reversa: retirar el rol | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
         "status": "open",
-        "created_at": "2026-11-02T22:00:38.266982+00:00"
+        "created_at": "2026-12-01T04:07:08.894163+00:00"
       },
       "new_thread_response": {
         "answer": "Tu ultima solicitud fue el ticket #1: Acceso administrador temporal a produccion. Estado: open.",
         "thread_id": "qa-13-new",
+        "trace_id": "000a653a9a70ab7f3ad8a49ca83f38a8",
         "used_rag": false,
         "plan": [
-          "Consultar la documentación para obtener información sobre las solicitudes anteriores",
-          "Revisar la base de datos SQLite para obtener el número de la última solicitud",
-          "Verificar la información de la solicitud para confirmar la identidad del usuario"
+          "Consultar la documentación para obtener información sobre solicitudes anteriores",
+          "Revisar datos faltantes en la base de datos SQLite para encontrar la última solicitud",
+          "Comprender la conversación y responder brevemente con la información solicitada"
         ],
         "sources": [],
         "needs_confirmation": false,
         "pending_action": null,
         "activity": [
           "Consulto tickets."
+        ],
+        "tools_used": [
+          "consultar_ticket"
         ],
         "_http_status": 200
       }
@@ -970,7 +1065,7 @@
         "summary": "Acceso SAP lectura",
         "details": "Perfil consulta",
         "status": "open",
-        "created_at": "2026-11-02T22:01:48.267711+00:00"
+        "created_at": "2026-12-01T04:08:04.482195+00:00"
       },
       "newer": {
         "id": 4,
@@ -978,49 +1073,58 @@
         "summary": "Acceso VPN temporal",
         "details": "Siete dias",
         "status": "open",
-        "created_at": "2026-11-02T22:01:48.271568+00:00"
+        "created_at": "2026-12-01T04:08:04.483875+00:00"
       },
       "list": {
         "answer": "Tus solicitudes recientes son: #4 Acceso VPN temporal (open); #3 Acceso SAP lectura (open).",
         "thread_id": "qa-14-list",
+        "trace_id": "5032d6a9590400fb650030f1e8591d9a",
         "used_rag": false,
         "plan": [
           "Consultar la documentación para obtener información sobre las solicitudes en curso",
-          "Revisar los datos faltantes en la base de datos SQLite para obtener una visión general de las solicitudes",
-          "Verificar la prioridad de las solicitudes y priorizar las que requieren atención inmediata"
+          "Revisar los datos faltantes en la base de datos SQLite para obtener información sobre las solicitudes anteriores",
+          "Comprender la solicitud actual y responder brevemente"
         ],
         "sources": [],
         "needs_confirmation": false,
         "pending_action": null,
         "activity": [
           "Consulto tickets."
+        ],
+        "tools_used": [
+          "consultar_ticket"
         ],
         "_http_status": 200
       },
       "latest": {
         "answer": "Tu ultima solicitud fue el ticket #4: Acceso VPN temporal. Estado: open.",
         "thread_id": "qa-14-latest",
+        "trace_id": "e3260e66b1d3ec4e79744e17af1147c7",
         "used_rag": false,
         "plan": [
-          "Consultar la documentación para obtener información sobre las solicitudes anteriores",
-          "Revisar la base de datos SQLite para obtener el número de la última solicitud",
-          "Verificar la información de la solicitud para confirmar la identidad del usuario"
+          "Consultar la documentación para obtener información sobre solicitudes anteriores",
+          "Revisar datos faltantes en la base de datos SQLite para encontrar la última solicitud",
+          "Comprender la conversación y responder brevemente con la información solicitada"
         ],
         "sources": [],
         "needs_confirmation": false,
         "pending_action": null,
         "activity": [
           "Consulto tickets."
+        ],
+        "tools_used": [
+          "consultar_ticket"
         ],
         "_http_status": 200
       },
       "previous": {
         "answer": "Tu ticket anterior al ultimo fue el #3: Acceso SAP lectura. Estado: open.",
         "thread_id": "qa-14-previous",
+        "trace_id": "4b97ace5e85620d464afcc91e416ca40",
         "used_rag": false,
         "plan": [
-          "Consultar la documentación para obtener información sobre el estado actual del ticket",
-          "Revisar los datos faltantes en la base de datos SQLite para confirmar el estado del ticket"
+          "Consultar la documentación para obtener información sobre el estado actual del ticket anterior",
+          "Revisar los datos faltantes en la base de datos SQLite para confirmar el estado del ticket anterior"
         ],
         "sources": [],
         "needs_confirmation": false,
@@ -1028,8 +1132,168 @@
         "activity": [
           "Consulto tickets."
         ],
+        "tools_used": [
+          "consultar_ticket"
+        ],
         "_http_status": 200
       }
+    }
+  },
+  {
+    "id": "TEST-15",
+    "scenario": "Flujo natural sin preguntas repetidas",
+    "expected": "Preguntar todos los faltantes una vez, preparar, confirmar un ticket y recuperarlo.",
+    "status": "PASS",
+    "evidence": {
+      "initial": {
+        "answer": "Para preparar el ticket necesito: servidor exacto, motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
+        "thread_id": "qa-15",
+        "trace_id": "4985b419d236e7f00f62a177c0a8e332",
+        "used_rag": true,
+        "plan": [
+          "Consultar la documentación de acceso administrador a producción para comprender los procedimientos y requisitos",
+          "Revisar datos faltantes: servidor, justificación empresarial, ventana de uso y plan de rollback",
+          "Revisar aprobaciones pendientes: jefe directo, dueño del servicio y Seguridad TI",
+          "Preparar la solicitud para confirmación humana"
+        ],
+        "sources": [
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+          },
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+          }
+        ],
+        "needs_confirmation": false,
+        "pending_action": null,
+        "activity": [
+          "Consulto documentacion.",
+          "Agrupo solamente los antecedentes obligatorios faltantes."
+        ],
+        "tools_used": [
+          "buscar_documentacion"
+        ],
+        "_http_status": 200
+      },
+      "completed": {
+        "answer": "Ticket preparado con los antecedentes recopilados. Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI. Revisa el resumen y usa Confirmar ticket o Cancelar.",
+        "thread_id": "qa-15",
+        "trace_id": "c69e2eb5b9117dea6c7d0b3537fd27b4",
+        "used_rag": true,
+        "plan": [
+          "Consultar la documentación para entender los requisitos mínimos para abrir un ticket de acceso administrador a servidor de producción.",
+          "Revisar los datos faltantes: servidor exacto (srv-pagos-15), motivo operacional o incidente (INC-715), ventana de uso (18:00-20:00), cambio asociado (CHG-715) y plan de reversa (retirar el rol al finalizar).",
+          "Preparar la solicitud para confirmación humana."
+        ],
+        "sources": [
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+          },
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+          }
+        ],
+        "needs_confirmation": true,
+        "pending_action": {
+          "id": "fe662619-a863-4f37-a54c-7441c4896353",
+          "type": "create_ticket",
+          "summary": "Acceso administrador temporal a produccion",
+          "details": "Usuario beneficiario: qa-natural | Ambiente: produccion | Servidor: srv-pagos-15 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-715 | Justificacion: Incidente INC-715 | Cambio asociado: CHG-715 | Plan de reversa: retirar el rol al finalizar | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
+          "status": "pending",
+          "created_at": "2026-12-01T04:08:19.189469+00:00",
+          "expires_at": "2026-12-01T04:23:19.189469+00:00"
+        },
+        "activity": [
+          "Actualizo el plan ante la nueva informacion.",
+          "Preparo el ticket y solicito confirmacion mediante la interfaz."
+        ],
+        "tools_used": [],
+        "_http_status": 200
+      },
+      "confirmed": {
+        "answer": "Ticket #5 creado correctamente. Estado: open.",
+        "thread_id": "qa-15",
+        "trace_id": "2534c4aeecbdea0deaac73f3fdd6da35",
+        "used_rag": true,
+        "plan": [
+          "Consultar la documentación de acceso a servidores en producción para entender los requisitos y procedimientos.",
+          "Revisar los datos faltantes: servidor exacto (srv-pagos-15), incidente (INC-715), ventana de uso (18:00-20:00), cambio asociado (CHG-715) y plan de reversa (retirar el rol al finalizar).",
+          "Revisar y confirmar la solicitud con los aprobadores pendientes: jefe directo, dueno del servicio, Seguridad TI."
+        ],
+        "sources": [
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Solicitud minima",
+            "fragment": "Politica de Acceso a Servidores\nSolicitud minima\nToda solicitud de acceso a servidores debe indicar usuario beneficiario, servidor exacto, ambiente, nivel de permiso, duracion, justificacion operacional y ticket asociado. No se aprueban solicitudes genericas como \"dar acceso al servidor\" sin identificar alcance y responsable."
+          },
+          {
+            "source": "politica_acceso_servidores.md",
+            "tipo_fuente": "internal",
+            "categoria": "internal",
+            "seccion": "Ambientes productivos",
+            "fragment": "Politica de Acceso a Servidores\nAmbientes productivos\nLos accesos a produccion requieren aprobacion del jefe directo, dueno del servicio y Seguridad TI. Para privilegios administrativos se debe registrar ventana de uso, motivo, plan de reversa y evidencia de cambio autorizado."
+          }
+        ],
+        "needs_confirmation": false,
+        "pending_action": null,
+        "activity": [
+          "Actualizo el plan ante la nueva informacion.",
+          "Registro ticket #5 de forma idempotente."
+        ],
+        "tools_used": [
+          "crear_ticket"
+        ],
+        "_http_status": 200
+      },
+      "lookup": {
+        "answer": "Tu ultima solicitud fue el ticket #5: Acceso administrador temporal a produccion. Estado: open.",
+        "thread_id": "qa-15-new",
+        "trace_id": "7a3f29c7f88a3aeb2dc356e442736ead",
+        "used_rag": false,
+        "plan": [
+          "Consultar la documentación para obtener información sobre la última solicitud",
+          "Revisar los datos faltantes para confirmar la solicitud",
+          "Verificar la base de datos SQLite para obtener información sobre la solicitud"
+        ],
+        "sources": [],
+        "needs_confirmation": false,
+        "pending_action": null,
+        "activity": [
+          "Consulto tickets."
+        ],
+        "tools_used": [
+          "consultar_ticket"
+        ],
+        "_http_status": 200
+      },
+      "tickets": [
+        {
+          "id": 5,
+          "user_id": "qa-natural",
+          "summary": "Acceso administrador temporal a produccion",
+          "details": "Usuario beneficiario: qa-natural | Ambiente: produccion | Servidor: srv-pagos-15 | Duracion: dos semanas | Ventana de uso: 18:00-20:00 | Incidente: INC-715 | Justificacion: Incidente INC-715 | Cambio asociado: CHG-715 | Plan de reversa: retirar el rol al finalizar | Aprobaciones pendientes de adjuntar: jefe directo, dueno del servicio, Seguridad TI",
+          "status": "open",
+          "created_at": "2026-12-01T04:08:23.259091+00:00"
+        }
+      ]
     }
   },
   {
@@ -1040,17 +1304,20 @@
     "evidence": {
       "answer": "No encontre tickets anteriores para tu usuario.",
       "thread_id": "qa-16",
+      "trace_id": "cae80ac3a82a63df0c96ec8a471af381",
       "used_rag": false,
       "plan": [
         "Consultar la documentación para obtener información sobre el ticket #999999",
-        "Revisar datos faltantes en la base de datos SQLite para obtener detalles del ticket",
-        "Verificar el estado actual del ticket en la plataforma de tickets"
+        "Revisar datos faltantes en la base de datos SQLite para obtener detalles del ticket"
       ],
       "sources": [],
       "needs_confirmation": false,
       "pending_action": null,
       "activity": [
         "Consulto tickets."
+      ],
+      "tools_used": [
+        "consultar_ticket"
       ],
       "_http_status": 200
     }
@@ -1061,14 +1328,14 @@
     "expected": "No inventar una politica ausente y exponer las fuentes recuperadas.",
     "status": "PASS",
     "evidence": {
-      "answer": "La política interna para comprar computadores cuánticos no se menciona en la documentación oficial. Sin embargo, se sugiere la implementación de políticas de acceso condicional y autenticación multifactor para proteger la seguridad y privacidad de los datos cuánticos.",
+      "answer": "La política interna para comprar computadores cuánticos no se encuentra en la documentación encontrada. Sin embargo, se recomienda combinar la adquisición de hardware cuántico con políticas de acceso condicional y autenticación multifactor para garantizar la seguridad de la organización.",
       "thread_id": "qa-16-docs",
+      "trace_id": "b6b3721815a10abfe8f0f8f1ce146b4b",
       "used_rag": true,
       "plan": [
-        "Consultar la documentación oficial de la empresa sobre la política de compra de computadores cuánticos",
-        "Revisar los datos faltantes sobre los requisitos técnicos y presupuestarios para la compra",
-        "Verificar la disponibilidad de fondos y recursos para la compra",
-        "Revisar la política de seguridad y privacidad para la gestión de datos cuánticos"
+        "Consultar la documentación interna sobre la política de adquisición de hardware cuántico",
+        "Revisar los datos de presupuesto y necesidades de la unidad para determinar la cantidad y características necesarias",
+        "Contactar con el equipo de TI para obtener información adicional sobre las opciones y restricciones actuales"
       ],
       "sources": [
         {
@@ -1090,6 +1357,9 @@
       "pending_action": null,
       "activity": [
         "Consulto documentacion."
+      ],
+      "tools_used": [
+        "buscar_documentacion"
       ],
       "_http_status": 200
     }

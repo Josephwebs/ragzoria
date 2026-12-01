@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from app.agent.memory import confirm_pending_action, find_tickets
 from app.config.settings import get_settings
 from app.retrievers.faiss_retriever import retrieve
+from app.observability.service import observe_span
 
 logger = logging.getLogger("ragzor.tools")
 
@@ -17,7 +18,11 @@ logger = logging.getLogger("ragzor.tools")
 def buscar_documentacion(query: str) -> dict:
     """Busca politicas y procedimientos TI en FAISS y devuelve los dos mejores chunks."""
     try:
-        pairs = retrieve(query, get_settings())
+        with observe_span(
+            "faiss.retrieval",
+            {"db.system": "faiss", "rag.top_k": get_settings().top_k},
+        ):
+            pairs = retrieve(query, get_settings())
     except FileNotFoundError:
         logger.exception("document_index_missing")
         return {

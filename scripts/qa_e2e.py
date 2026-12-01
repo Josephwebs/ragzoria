@@ -264,6 +264,40 @@ def main() -> None:
          "latest": latest, "previous": previous},
         "Listar dos IDs, reconocer el mas reciente y consultar el anterior.")
 
+    natural_first = post(
+        "Necesito acceso administrador a produccion por dos semanas",
+        "qa-15",
+        "qa-natural",
+    )
+    natural_second = post(
+        "Servidor srv-pagos-15, incidente INC-715, ventana 18:00-20:00, "
+        "cambio CHG-715 y reversa retirar el rol al finalizar.",
+        "qa-15",
+        "qa-natural",
+    )
+    natural_confirmed = post("Confirmar ticket", "qa-15", "qa-natural", "confirm")
+    natural_lookup = post(
+        "¿Cual fue mi ultima solicitud?", "qa-15-new", "qa-natural"
+    )
+    natural_tickets = find_tickets(DATABASE, user_id="qa-natural")
+    first_answer = natural_first.get("answer", "").lower()
+    add("TEST-15", "Flujo natural sin preguntas repetidas",
+        not natural_first["needs_confirmation"]
+        and all(field in first_answer for field in (
+            "servidor exacto", "motivo operacional", "ventana de uso",
+            "cambio asociado", "plan de reversa",
+        ))
+        and "duracion" not in first_answer
+        and natural_second["needs_confirmation"]
+        and "cuenta administrativa" not in natural_second["answer"].lower()
+        and len(natural_tickets) == 1
+        and "Ticket #" in natural_confirmed["answer"]
+        and str(natural_tickets[0]["id"]) in natural_lookup["answer"],
+        {"initial": natural_first, "completed": natural_second,
+         "confirmed": natural_confirmed, "lookup": natural_lookup,
+         "tickets": natural_tickets},
+        "Preguntar todos los faltantes una vez, preparar, confirmar un ticket y recuperarlo.")
+
     missing_ticket = post("¿Qué estado tiene el ticket #999999?", "qa-16", "qa-errors")
     insufficient = post(
         "¿Cuál es la política interna para comprar computadores cuánticos?",

@@ -2,16 +2,27 @@ import json
 
 import httpx
 from pydantic import BaseModel, ValidationError
+from app.observability.service import observe_span, record_gen_ai_usage
 
 class OllamaError(RuntimeError):
     pass
 
 def post(settings, path, payload):
     try:
-        response = httpx.post(settings.ollama_base_url.rstrip("/") + path,
-                              json=payload, timeout=settings.ollama_timeout)
-        response.raise_for_status()
-        return response.json()
+        with observe_span(
+            "ollama.chat",
+            {
+                "gen_ai.operation.name": "chat",
+                "gen_ai.system": "ollama",
+                "gen_ai.request.model": payload.get("model", "unknown"),
+            },
+        ):
+            response = httpx.post(settings.ollama_base_url.rstrip("/") + path,
+                                  json=payload, timeout=settings.ollama_timeout)
+            response.raise_for_status()
+            data = response.json()
+            record_gen_ai_usage(data)
+            return data
     except (httpx.HTTPError, ValueError) as exc:
         raise OllamaError(
             f"No se pudo consultar Ollama en {settings.ollama_base_url}. "

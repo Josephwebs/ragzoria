@@ -1,0 +1,180 @@
+{
+  "method": "Tres repeticiones de tres escenarios con contratos observables.",
+  "passed": 9,
+  "total": 9,
+  "cases": [
+    {
+      "case": "saludo_sin_tools",
+      "repetition": 1,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "1ea89451b381401a660d470b5749153f",
+      "used_rag": false,
+      "tools": []
+    },
+    {
+      "case": "acceso_incompleto_controlado",
+      "repetition": 1,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "6d697ccc18454ecc474dd61e22fd49e8",
+      "used_rag": true,
+      "tools": [
+        "buscar_documentacion"
+      ]
+    },
+    {
+      "case": "consulta_vpn_con_rag",
+      "repetition": 1,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "f40a33f5d8efba95492ef2419ea1f2ad",
+      "used_rag": true,
+      "tools": [
+        "buscar_documentacion"
+      ]
+    },
+    {
+      "case": "saludo_sin_tools",
+      "repetition": 2,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "7639b459ea4149537f4d03c4fcc07b95",
+      "used_rag": false,
+      "tools": []
+    },
+    {
+      "case": "acceso_incompleto_controlado",
+      "repetition": 2,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "34eebf7c541a10c0d342e4baf065d98f",
+      "used_rag": true,
+      "tools": [
+        "buscar_documentacion"
+      ]
+    },
+    {
+      "case": "consulta_vpn_con_rag",
+      "repetition": 2,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "db0439a1140bedf57d5c9f5601c494bb",
+      "used_rag": true,
+      "tools": [
+        "buscar_documentacion"
+      ]
+    },
+    {
+      "case": "saludo_sin_tools",
+      "repetition": 3,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "d85584c562f02704280ba2ecbb1c3e8b",
+      "used_rag": false,
+      "tools": []
+    },
+    {
+      "case": "acceso_incompleto_controlado",
+      "repetition": 3,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "a1149e55ca55bb887950bdeda3a5ce52",
+      "used_rag": true,
+      "tools": [
+        "buscar_documentacion"
+      ]
+    },
+    {
+      "case": "consulta_vpn_con_rag",
+      "repetition": 3,
+      "status_code": 200,
+      "passed": true,
+      "trace_id": "b45f73ec8fcec5994f924d38118aec65",
+      "used_rag": true,
+      "tools": [
+        "buscar_documentacion"
+      ]
+    }
+  ],
+  "observability_summary": {
+    "window_hours": 24,
+    "requests": 18,
+    "errors": 0,
+    "error_rate": 0.0,
+    "latency_ms": {
+      "avg": 6025.24,
+      "p50": 3288.22,
+      "p95": 12402.97
+    },
+    "resources": {
+      "avg_cpu_ms": 62.45,
+      "peak_rss_mb": 76.92
+    },
+    "token_usage": {
+      "prompt": 23790,
+      "completion": 2754,
+      "total": 26544,
+      "avg_throughput_tokens_s": 257.86,
+      "estimated_cost_usd": 0.0,
+      "cost_note": "Ollama local no genera costo variable por token."
+    },
+    "precision": {
+      "ratio": 1.0,
+      "positive": 18,
+      "negative": 0,
+      "sample_size": 18
+    },
+    "consistency": {
+      "ratio": 1.0,
+      "sample_size": 18,
+      "method": "Resultado dominante para solicitudes normalizadas repetidas"
+    },
+    "rag_quality": {
+      "metric": "Hit Rate@2",
+      "hits": 12,
+      "total": 13,
+      "ratio": 0.9231
+    },
+    "tool_usage": [
+      {
+        "tool": "buscar_documentacion",
+        "count": 12
+      }
+    ],
+    "errors_by_type": [],
+    "span_latency_ms": {
+      "ollama.chat": {
+        "avg": 2239.39,
+        "p95": 6326.78,
+        "calls": 48,
+        "success_rate": 1.0
+      },
+      "faiss.retrieval": {
+        "avg": 138.31,
+        "p95": 190.91,
+        "calls": 12,
+        "success_rate": 1.0
+      }
+    },
+    "time_series": [
+      {
+        "bucket": "2026-12-01T03:00",
+        "requests": 3,
+        "errors": 0,
+        "avg_latency_ms": 6557.53
+      },
+      {
+        "bucket": "2026-12-01T04:00",
+        "requests": 15,
+        "errors": 0,
+        "avg_latency_ms": 5918.79
+      }
+    ],
+    "audit_integrity": {
+      "valid": true,
+      "events_checked": 18,
+      "tampered_trace_id": null
+    }
+  }
+}

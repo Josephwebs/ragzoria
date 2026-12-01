@@ -5,12 +5,13 @@ la EP2 conserva ese trabajo y lo convierte en **un unico agente** capaz de
 planificar, elegir tools, observar resultados, recordar contexto y solicitar
 confirmacion antes de escribir un ticket.
 
-## Evolucion EP1 → EP2
+## Evolucion EP1 → EP3
 
 | Etapa | Capacidades |
 |---|---|
 | Ragzor EP1 | React + FastAPI + Ollama + RAG (bge-m3, FAISS, top 2 chunks) |
 | Ragzor EP2 | EP1 + LangGraph + planner + 3 tools + memoria corta/larga + confirmacion humana |
+| Ragzor EP3 | EP2 + OpenTelemetry + JSON logs + metricas + audit trail SHA-256 + dashboard React |
 
 No se reemplazo el RAG: ahora esta encapsulado en `buscar_documentacion` y el
 agente decide cuando usarlo.
@@ -115,6 +116,50 @@ npm --prefix frontend run dev
 
 Abrir `http://127.0.0.1:5173`. Tambien se puede usar `docker compose up --build`.
 
+## Observabilidad EP3
+
+La pestaña **Observabilidad** implementa el enfoque trabajado en las sesiones
+12-14: eventos discretos JSON, un Root Span por solicitud y Child Spans para
+Ollama/FAISS bajo OpenTelemetry, metricas agregadas y una cadena de auditoria
+append-only enlazada con SHA-256.
+
+Metricas disponibles:
+
+- precision observada mediante feedback o contratos del benchmark;
+- consistencia de resultado para solicitudes normalizadas repetidas;
+- tasa y clasificacion de errores;
+- latencia promedio, p50 y p95 total y por componente;
+- success rate de cada componente instrumentado;
+- CPU, RSS peak, tokens, token throughput y costo variable estimado;
+- Hit Rate@2 del RAG desde la evaluacion reproducible;
+- integridad de la cadena criptografica de auditoria.
+
+La telemetria se guarda separada del negocio en
+`backend/storage/observability.db`. Los logs JSON rotativos quedan en
+`backend/storage/logs/ragzor.jsonl`. No se persisten prompts, respuestas,
+`user_id` ni `thread_id`; los identificadores se reemplazan por hashes.
+
+Endpoints:
+
+```text
+GET  /api/observability/summary?hours=24
+GET  /api/observability/traces?limit=50
+GET  /api/observability/metrics
+GET  /api/observability/audit-integrity
+POST /api/observability/feedback
+```
+
+Generar evidencia real repetible con Ollama:
+
+```bash
+python scripts/evaluate_rag.py
+python scripts/benchmark_observability.py
+```
+
+Los resultados quedan en `evaluation/rag_results.json` y
+`evaluation/observability_benchmark.json`. La guia tecnica y el guion de
+demostracion estan en `docs/ep3_observabilidad.md`.
+
 ## API
 
 `POST /api/chat`
@@ -133,11 +178,13 @@ Respuesta resumida:
 {
   "answer": "¿Cual es el servidor exacto y la justificacion?",
   "thread_id": "demo-thread-1",
+  "trace_id": "4b8364336a5d088e00b053c2358c6eca",
   "plan": ["Consultar politicas.", "Revisar datos faltantes."],
   "sources": [],
   "needs_confirmation": false,
   "pending_action": null,
-  "activity": ["Consulto documentacion."]
+  "activity": ["Consulto documentacion."],
+  "tools_used": ["buscar_documentacion"]
 }
 ```
 
@@ -154,9 +201,10 @@ Para confirmar, el mismo thread envia:
 
 ## Estado LangGraph
 
-El estado se mantiene pequeño: `messages`, `user_id`, `plan`, `sources`,
-`pending_action`, `final_answer`, `activity`, `confirmation` y el siguiente paso
-interno. Los mensajes usan el reducer oficial `add_messages`.
+El estado se mantiene tipado y acotado: `messages`, `user_id`, `plan`,
+`sources`, `request`, `pending_action`, `final_answer`, `activity`,
+`tools_used`, `confirmation` y el siguiente paso interno. Los mensajes usan el
+reducer oficial `add_messages`.
 
 ## Archivos principales
 
@@ -166,16 +214,45 @@ interno. Los mensajes usan el reducer oficial `add_messages`.
 - `backend/app/agent/memory.py`: SQLite para tickets y memoria persistente.
 - `backend/app/retrievers/faiss_retriever.py`: retriever EP1 reutilizado.
 - `frontend/src/components/ChatWindow.tsx`: evidencia, plan y confirmacion.
+- `backend/app/observability/service.py`: OTel, metricas, logs JSON y audit trail.
+- `frontend/src/components/ObservabilityDashboard.tsx`: dashboard EP3.
+- `scripts/benchmark_observability.py`: benchmark repetible con Ollama real.
 - `docs/ep2_agente.md`: guia tecnica para estudiar y presentar.
+- `docs/ep3_observabilidad.md`: arquitectura, metricas y guion de EP3.
 
 ## Pruebas
 
 ```bash
-pytest -q
+python3 -m pytest -q
 npm --prefix frontend run build
-python scripts/evaluate_rag.py       # requiere Ollama e indice
-python scripts/smoke_chat.py         # requiere Ollama e indice
+python3 scripts/evaluate_rag.py       # requiere Ollama e indice
+python3 scripts/smoke_chat.py         # requiere Ollama e indice
+python3 scripts/benchmark_observability.py  # requiere backend en puerto 8000
 ```
+
+E2E completo con una SQLite aislada (mantener este backend en otra terminal):
+
+```bash
+DATABASE_PATH=/tmp/ragzor_e2e.db \
+OBSERVABILITY_DATABASE_PATH=/tmp/ragzor_e2e_observability.db \
+OBSERVABILITY_LOG_PATH=/tmp/ragzor_e2e.jsonl \
+uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8001
+```
+
+```bash
+DATABASE_PATH=/tmp/ragzor_e2e.db \
+RAGZOR_QA_API=http://127.0.0.1:8001 \
+python3 scripts/qa_e2e.py
+```
+
+Resultados de referencia verificados el 1 de diciembre de 2026:
+
+- Pytest: 41/41 PASS.
+- Build React: PASS.
+- Smoke Ollama: 8/8 PASS.
+- E2E Ollama: 17/17 PASS.
+- Benchmark de observabilidad: 9/9 PASS por corrida.
+- RAG Hit Rate@2: 12/13 = 92,3%.
 
 La suite cubre grafo, RAG, memoria corta, aislamiento por usuario,
 replanificacion, propiedad de tickets, varias solicitudes, confirmacion,
@@ -189,3 +266,5 @@ cancelacion, expiracion, reemplazo e idempotencia.
 - Ollama y el indice FAISS deben estar disponibles para las pruebas reales.
 - La memoria persistente de solicitudes es relacional, no una segunda memoria
   vectorial. Se evito agregar infraestructura que no aporta a la EP2.
+- El dashboard requiere interacciones reales o el benchmark para mostrar una
+  muestra estadistica; no presenta precision o consistencia inventadas.

@@ -37,6 +37,19 @@ def configure_agent(monkeypatch, tmp_path, decision_factory):
     return settings
 
 
+def configure_document_search(monkeypatch):
+    document = Document(
+        page_content="Politica interna de accesos temporales.",
+        metadata={
+            "source": "politica.md",
+            "tipo_fuente": "internal",
+            "categoria": "TI",
+            "seccion": "Accesos",
+        },
+    )
+    monkeypatch.setattr(tools_module, "retrieve", lambda query, settings: [(document, 0.1)])
+
+
 def test_graph_compiles():
     assert build_graph() is not None
 
@@ -77,9 +90,13 @@ def test_ticket_requires_confirmation_and_persists_memory(monkeypatch, tmp_path)
         )
 
     settings = configure_agent(monkeypatch, tmp_path, decide)
+    configure_document_search(monkeypatch)
     thread_id = f"confirm-{uuid4()}"
     first = graph_module.run_agent(
-        "Necesito acceso administrador por dos semanas debido a INC-200", thread_id, "ana"
+        "Necesito acceso administrador a produccion en srv-pagos-01 por dos semanas "
+        "debido a INC-200, ventana 18:00-20:00, cambio CHG-200 y reversa retirar el rol.",
+        thread_id,
+        "ana",
     )
     assert first["pending_action"]["type"] == "create_ticket"
     assert find_tickets(settings.database_path, user_id="ana") == []
@@ -90,7 +107,7 @@ def test_ticket_requires_confirmation_and_persists_memory(monkeypatch, tmp_path)
     assert f"Ticket #{tickets[0]['id']} creado" in second["final_answer"]
     memories = get_memories(settings.database_path, "ana")
     assert memories["last_ticket_id"] == str(tickets[0]["id"])
-    assert memories["last_request_summary"] == "Acceso temporal a produccion"
+    assert memories["last_request_summary"] == "Acceso administrador temporal a produccion"
 
 
 def test_text_only_confirmation_never_writes(monkeypatch, tmp_path):
@@ -278,6 +295,7 @@ def test_incomplete_privileged_request_cannot_create_pending_action(monkeypatch,
         )
 
     configure_agent(monkeypatch, tmp_path, decide)
+    configure_document_search(monkeypatch)
     result = graph_module.run_agent(
         "Necesito acceso administrador a produccion por dos semanas",
         f"incomplete-{uuid4()}",
@@ -285,7 +303,7 @@ def test_incomplete_privileged_request_cannot_create_pending_action(monkeypatch,
     )
     assert result.get("pending_action") is None
     assert "servidor" in result["final_answer"]
-    assert "cambio autorizado" in result["final_answer"]
+    assert "cambio asociado" in result["final_answer"]
 
 
 def test_replan_discards_production_only_evidence(monkeypatch, tmp_path):
@@ -318,7 +336,8 @@ def test_replan_discards_production_only_evidence(monkeypatch, tmp_path):
         "En realidad lo necesito para un servidor de pruebas", thread, "ana"
     )
     assert changed["sources"] == []
-    assert "no aplicare requisitos exclusivos de produccion" in changed["final_answer"].lower()
+    assert "servidor exacto" in changed["final_answer"].lower()
+    assert "cambio asociado" not in changed["final_answer"].lower()
     assert any("Actualizo el plan" in item for item in changed["activity"])
 
 
@@ -360,3 +379,180 @@ def test_missing_faiss_index_is_reported_without_fabricated_sources(monkeypatch,
     assert result["sources"] == []
     assert "indice faiss no esta disponible" in result["final_answer"].lower()
     assert "ruta interna" not in result["final_answer"]
+
+
+def test_privileged_ticket_collects_missing_fields_once_and_keeps_approvals_pending(
+    monkeypatch, tmp_path
+):
+    configure_agent(
+        monkeypatch,
+        tmp_path,
+        lambda prompt: AgentDecision(action="respond", answer="No debe intervenir."),
+    )
+    configure_document_search(monkeypatch)
+    thread = f"structured-{uuid4()}"
+
+    first = graph_module.run_agent(
+        "Necesito acceso administrador a produccion por dos semanas", thread, "ana"
+    )
+    answer = first["final_answer"].lower()
+    assert first.get("pending_action") is None
+    assert all(
+        label in answer
+        for label in (
+            "servidor exacto",
+            "motivo operacional",
+            "ventana de uso",
+            "cambio asociado",
+            "plan de reversa",
+        )
+    )
+    assert "duracion" not in answer
+    assert "cargo" not in answer
+    assert "responsabilidades" not in answer
+
+    second = graph_module.run_agent(
+        "Servidor srv-pagos-01, incidente INC-200, ventana 18:00-20:00, "
+        "cambio CHG-200 y reversa retirar el rol al finalizar.",
+        thread,
+        "ana",
+    )
+    pending = second["pending_action"]
+    assert pending["type"] == "create_ticket"
+    assert "Aprobaciones pendientes de adjuntar" in pending["details"]
+    assert "jefe directo" in pending["details"]
+    assert "Seguridad TI" in pending["details"]
+    assert "aprobado" not in second["final_answer"].lower()
+
+    confirmed = graph_module.run_agent("", thread, "ana", "confirm")
+    assert "Ticket #" in confirmed["final_answer"]
+    tickets = find_tickets(tmp_path / "ragzor.db", user_id="ana")
+    assert len(tickets) == 1
+    repeated = graph_module.run_agent("", thread, "ana", "confirm")
+    assert len(find_tickets(tmp_path / "ragzor.db", user_id="ana")) == 1
+    assert "no hay una accion pendiente" in repeated["final_answer"].lower()
+
+
+def test_request_extraction_accepts_out_of_order_updates_and_separates_window():
+    request = graph_module._extract_request_update(
+        {}, "Acceso administrador a produccion; reversa retirar el rol; cambio CHG-9"
+    )
+    request = graph_module._extract_request_update(
+        request.model_dump(), "Ventana 08:30-10:00, servidor srv-uno, debido a mantenimiento"
+    )
+    request = graph_module._extract_request_update(
+        request.model_dump(), "La duracion es dos semanas; el servidor es srv-dos"
+    )
+    assert request.server == "srv-dos"
+    assert request.duration == "dos semanas"
+    assert request.usage_window == "08:30-10:00"
+    assert any("srv-uno -> srv-dos" in change for change in request.changes)
+
+    unchanged = graph_module._extract_request_update(
+        request.model_dump(), "Confirmo servidor srv-dos"
+    )
+    assert unchanged.server == "srv-dos"
+    assert unchanged.changes == []
+
+
+def test_duration_until_date_is_not_confused_with_usage_window():
+    request = graph_module._extract_request_update(
+        {},
+        "Acceso administrador a produccion en srv-app-01 hasta el viernes, "
+        "ventana 19:00-21:00, incidente INC-8, CHG-8 y reversa revocar el rol.",
+    )
+    assert request.duration == "hasta el viernes"
+    assert request.usage_window == "19:00-21:00"
+    assert request.missing_fields == []
+
+
+def test_sap_request_groups_only_missing_fields_and_does_not_require_approval(
+    monkeypatch, tmp_path
+):
+    configure_agent(
+        monkeypatch,
+        tmp_path,
+        lambda prompt: AgentDecision(action="respond", answer="No debe intervenir."),
+    )
+    configure_document_search(monkeypatch)
+    thread = f"sap-{uuid4()}"
+    first = graph_module.run_agent("Necesito acceso a SAP", thread, "ana")
+    answer = first["final_answer"].lower()
+    assert all(field in answer for field in ("modulo sap", "sociedad", "centro de costo", "motivo"))
+
+    second = graph_module.run_agent(
+        "Modulo FI, sociedad CL01, centro de costo CC100, porque debo cerrar el mes.",
+        thread,
+        "ana",
+    )
+    assert second["pending_action"] is not None
+    assert "jefe directo" in second["pending_action"]["details"]
+    assert "pendientes de adjuntar" in second["pending_action"]["details"]
+
+
+def test_partial_complements_ask_only_remaining_fields(monkeypatch, tmp_path):
+    configure_agent(
+        monkeypatch,
+        tmp_path,
+        lambda prompt: AgentDecision(action="respond", answer="No debe intervenir."),
+    )
+    configure_document_search(monkeypatch)
+    thread = f"partial-{uuid4()}"
+    graph_module.run_agent("Necesito acceso administrador a produccion", thread, "ana")
+    second = graph_module.run_agent(
+        "Servidor srv-a por dos semanas debido a INC-10", thread, "ana"
+    )
+    answer = second["final_answer"].lower()
+    assert "ventana de uso" in answer and "cambio asociado" in answer and "plan de reversa" in answer
+    assert "servidor exacto" not in answer and "duracion" not in answer and "motivo" not in answer
+
+    third = graph_module.run_agent("Ventana 18:00-20:00 y cambio CHG-10", thread, "ana")
+    assert "plan de reversa" in third["final_answer"].lower()
+    assert "ventana de uso" not in third["final_answer"].lower()
+    assert "cambio asociado" not in third["final_answer"].lower()
+
+
+def test_environment_change_invalidates_only_production_fields_and_pending_action(
+    monkeypatch, tmp_path
+):
+    configure_agent(
+        monkeypatch,
+        tmp_path,
+        lambda prompt: AgentDecision(action="respond", answer="No debe intervenir."),
+    )
+    configure_document_search(monkeypatch)
+    thread = f"environment-{uuid4()}"
+    ready = graph_module.run_agent(
+        "Acceso administrador a produccion en srv-app-01 por dos semanas debido a INC-1, "
+        "ventana 18:00-20:00, cambio CHG-1 y reversa retirar el rol.",
+        thread,
+        "ana",
+    )
+    old_pending = ready["pending_action"]
+    changed = graph_module.run_agent(
+        "En realidad cambio a ambiente de pruebas", thread, "ana"
+    )
+    request = changed["request"]
+    assert changed["pending_action"]["id"] != old_pending["id"]
+    assert request["target_environment"] == "pruebas"
+    assert request["server"] == "srv-app-01"
+    assert request["duration"] == "dos semanas"
+    assert request["business_justification"] == "Incidente INC-1"
+    assert request["usage_window"] is None
+    assert request["change_id"] is None
+    assert request["rollback_plan"] is None
+    assert request["missing_fields"] == []
+    assert "Confirmar ticket" in changed["final_answer"]
+    assert get_pending_action(
+        tmp_path / "ragzor.db", old_pending["id"], thread, "ana"
+    )["status"] == "cancelled"
+
+
+def test_declared_approval_is_preserved_but_other_approvals_remain_pending():
+    request = graph_module._extract_request_update(
+        {},
+        "Acceso administrador a produccion en srv-a por dos semanas debido a INC-3, "
+        "ventana 18:00-19:00, CHG-3, reversa retirar el rol; aprobado por jefe directo.",
+    )
+    assert request.approvals == ["jefe directo"]
+    assert request.approvals_pending == ["dueno del servicio", "Seguridad TI"]
