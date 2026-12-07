@@ -40,7 +40,8 @@ Flujo principal: `React → FastAPI → LangGraph → planner → agent → tool
 ## Las tres tools
 
 1. `buscar_documentacion(query)`: reutiliza bge-m3, FAISS y el retriever EP1;
-   devuelve los dos chunks mas cercanos y metadata para "Ver evidencia".
+   devuelve hasta dos chunks compatibles (`RAG_MAX_DISTANCE=1.0`) y metadata
+   para "Ver evidencia".
 2. `consultar_ticket(ticket_id, user_id)`: consulta SQLite sin modificar datos.
 3. `crear_ticket(action_id, thread_id, user_id)`: consume una propuesta
    persistida y crea como maximo un ticket. No recibe resumen ni detalles desde
@@ -219,6 +220,11 @@ reducer oficial `add_messages`.
 - `scripts/benchmark_observability.py`: benchmark repetible con Ollama real.
 - `docs/ep2_agente.md`: guia tecnica para estudiar y presentar.
 - `docs/ep3_observabilidad.md`: arquitectura, metricas y guion de EP3.
+- `docs/eft_reporte_validacion.md`: auditoria, resultados y veredicto EFT.
+- `docs/eft_matriz_rubrica.md`: cobertura tecnica IE1-IE15.
+- `docs/eft_guion_demo.md`: recorrido reproducible para la defensa.
+- `docs/eft_defensa_tecnica.md`: explicaciones y preguntas tecnicas.
+- `docs/eft_prompt_maestro_chatgpt.md`: transferencia para crear el informe.
 
 ## Pruebas
 
@@ -245,18 +251,21 @@ RAGZOR_QA_API=http://127.0.0.1:8001 \
 python3 scripts/qa_e2e.py
 ```
 
-Resultados de referencia verificados el 1 de diciembre de 2026:
+Resultados EFT verificados el 6 de diciembre de 2026:
 
-- Pytest: 41/41 PASS.
+- Pytest: 45/45 PASS.
 - Build React: PASS.
 - Smoke Ollama: 8/8 PASS.
 - E2E Ollama: 17/17 PASS.
 - Benchmark de observabilidad: 9/9 PASS por corrida.
-- RAG Hit Rate@2: 12/13 = 92,3%.
+- RAG Hit Rate@2: 13/13 = 100%; baseline EFT separado: 12/13 = 92,3%.
+- Persistencia despues de reinicio: PASS.
+- Validacion real de chat y dashboard React: PASS.
 
 La suite cubre grafo, RAG, memoria corta, aislamiento por usuario,
 replanificacion, propiedad de tickets, varias solicitudes, confirmacion,
-cancelacion, expiracion, reemplazo e idempotencia.
+cancelacion, expiracion, reemplazo, idempotencia, prompt injection y privacidad
+de logs. Los resultados completos estan en `docs/eft_reporte_validacion.md`.
 
 ## Limitaciones
 
