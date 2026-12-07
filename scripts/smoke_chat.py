@@ -19,7 +19,7 @@ def main():
         ("Solo lectura hasta el viernes", True, True),
         ("El lunes entra Camila como analista contable", True, False),
         ("Denle a Juan los mismos permisos que Pedro", True, False),
-        ("Cual es la politica interna para comprar computadoras cuanticas?", True, False),
+        ("Cual es la politica interna para comprar computadoras cuanticas?", False, False),
         ("Necesito acceso administrador a produccion por dos semanas", True, False),
         ("Necesito audifonos para trabajar desde casa", True, False),
     ]
