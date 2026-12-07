@@ -14,3 +14,11 @@ backend/storage/
 frontend/.vite/
 .DS_Store
 
+# Resultados generados localmente por scripts de prueba
+evaluation/e2e_results.json
+evaluation/observability_benchmark.json
+evaluation/rag_results.json
+evaluation/rag_results_eft_baseline.json
+evaluation/restart_persistence.json
+evaluation/smoke_results.json
+
