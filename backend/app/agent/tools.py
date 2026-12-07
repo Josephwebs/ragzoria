@@ -17,12 +17,17 @@ logger = logging.getLogger("ragzor.tools")
 @tool
 def buscar_documentacion(query: str) -> dict:
     """Busca politicas y procedimientos TI en FAISS y devuelve los dos mejores chunks."""
+    settings = get_settings()
     try:
         with observe_span(
             "faiss.retrieval",
-            {"db.system": "faiss", "rag.top_k": get_settings().top_k},
+            {
+                "db.system": "faiss",
+                "rag.top_k": settings.top_k,
+                "rag.max_distance": settings.rag_max_distance,
+            },
         ):
-            pairs = retrieve(query, get_settings())
+            pairs = retrieve(query, settings)
     except FileNotFoundError:
         logger.exception("document_index_missing")
         return {
@@ -41,13 +46,17 @@ def buscar_documentacion(query: str) -> dict:
             "query": query,
             "sources": [],
         }
+    relevant_pairs = [
+        (doc, score) for doc, score in pairs
+        if float(score) <= settings.rag_max_distance
+    ]
     sources = [
         {
             **doc.metadata,
             "fragment": doc.page_content,
             "score": float(score),
         }
-        for doc, score in pairs
+        for doc, score in relevant_pairs
     ]
     return {
         "status": "ok" if sources else "empty",
