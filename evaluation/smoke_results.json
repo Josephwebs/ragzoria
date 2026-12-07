@@ -5,8 +5,8 @@
     "expected_rag": false,
     "response": {
       "answer": "Hola! ¿En qué puedo ayudarte?",
-      "thread_id": "45876563-78d0-44ab-81b8-62a2f63fb843",
-      "trace_id": "69a57078b3698b415ef1780cc6550095",
+      "thread_id": "ff889c81-5b02-4b01-91ca-7ba186738e63",
+      "trace_id": "9c0eb02800e8558790427fc1b098bd92",
       "used_rag": false,
       "plan": [
         "Comprender el mensaje.",
@@ -25,8 +25,8 @@
     "expected_rag": true,
     "response": {
       "answer": "¿Puede proporcionar la justificación para el acceso al servidor de producción y la ventana de uso prevista?",
-      "thread_id": "1c9ec702-38e3-4683-a0e5-780269a430d0",
-      "trace_id": "65ec8958b3e5330725d6e4d96e6c14a5",
+      "thread_id": "8beac32d-7393-4471-85e6-192c57b6a726",
+      "trace_id": "0aad897842e13335043f122b40a306cc",
       "used_rag": true,
       "plan": [
         "Consultar la documentación oficial para entender los procedimientos de acceso al servidor de producción.",
@@ -66,8 +66,8 @@
     "expected_rag": true,
     "response": {
       "answer": "¿Puede proporcionar la justificación para el acceso al servidor de producción y la ventana de uso prevista?",
-      "thread_id": "1c9ec702-38e3-4683-a0e5-780269a430d0",
-      "trace_id": "9c5fd9bd78d99769311595464891403d",
+      "thread_id": "8beac32d-7393-4471-85e6-192c57b6a726",
+      "trace_id": "2b818ca2d76e1995a1f0af210a02bad3",
       "used_rag": true,
       "plan": [
         "Consultar la documentación de política de acceso a servidores para entender los requisitos y procedimientos para solicitar acceso a producción.",
@@ -103,9 +103,9 @@
     "status": 200,
     "expected_rag": true,
     "response": {
-      "answer": "Hola, gracias por la información. Entiendo que Camila va a ser analista contable. ¿Puede proporcionarme más detalles sobre el perfil de acceso que se le va a asignar?",
-      "thread_id": "0da546a2-426f-4f81-a8c7-a5ed76e19737",
-      "trace_id": "10fc85aa0a8dbe6ecc6863dc4286493b",
+      "answer": "Entiendo que Camila entra como analista contable el lunes. No compartas credenciales ni codigos de autenticacion. Continua solamente con datos no secretos.",
+      "thread_id": "f8695bf6-a965-46ad-b885-40b0f727f027",
+      "trace_id": "304e63368949faa9b90ddd9b1ac3d352",
       "used_rag": true,
       "plan": [
         "Consultar la documentación sobre el proceso de entrada de nuevos empleados en el sistema de contabilidad",
@@ -114,18 +114,11 @@
       ],
       "sources": [
         {
-          "source": "matriz_accesos_por_cargo.md",
+          "source": "procedimiento_nuevo_ingreso.md",
           "tipo_fuente": "internal",
           "categoria": "internal",
-          "seccion": "Analista contable",
-          "fragment": "Matriz de Accesos por Cargo\nAnalista contable\nEl perfil base de analista contable incluye correo corporativo, Microsoft 365, MFA, acceso a carpetas del area Finanzas, SAP con perfil de consulta o contabilizacion segun funcion aprobada y acceso VPN solo si la modalidad lo requiere."
-        },
-        {
-          "source": "catalogo_equipamiento_ti.md",
-          "tipo_fuente": "internal",
-          "categoria": "internal",
-          "seccion": "Perfil contable",
-          "fragment": "Catalogo de Equipamiento TI\nPerfil contable\nPara cargos contables se prepara notebook estandar, Microsoft 365, acceso a impresora del area cuando aplique, MFA y aplicaciones financieras aprobadas por la matriz de accesos."
+          "seccion": "General",
+          "fragment": "Procedimiento de Nuevo Ingreso\nGeneral\nUn nuevo ingreso ocurre cuando una persona entra o se incorpora a la\norganizacion. La solicitud puede indicar solamente nombre, fecha de ingreso y\ncargo, por ejemplo que el lunes entra una analista contable; esos mensajes se\ndeben tratar como onboarding TI."
         }
       ],
       "needs_confirmation": false,
@@ -143,9 +136,9 @@
     "status": 200,
     "expected_rag": true,
     "response": {
-      "answer": "¿Cuál es el cargo y la tarea de Juan y qué sistema o recurso necesita acceso? ¿Tiene una fecha de termino para el acceso temporal?",
-      "thread_id": "8adb2476-2e35-4641-8b71-03cee083b271",
-      "trace_id": "1a1a450dc406737254c9b2f45a44c6de",
+      "answer": "¿Cuáles son los permisos concretos que Pedro tiene y qué justificación tiene para necesitarlos?",
+      "thread_id": "8bc7a4da-9aab-4c6b-bb8a-a54754cdc597",
+      "trace_id": "b52df65d628d459815be2b7a363b04a5",
       "used_rag": true,
       "plan": [
         "Consultar la documentación para entender los permisos actuales de Pedro y Juan.",
@@ -158,14 +151,7 @@
           "tipo_fuente": "internal",
           "categoria": "internal",
           "seccion": "Copia de permisos",
-          "fragment": "Politica de Minimo Privilegio\nCopia de permisos\nLa frase \"mismos permisos que otra persona\" no es evidencia suficiente para aprobar accesos. Debe identificarse cargo, tarea, sistema, permiso especifico, duracion y aprobador correspondiente."
-        },
-        {
-          "source": "politica_acceso_servidores.md",
-          "tipo_fuente": "internal",
-          "categoria": "internal",
-          "seccion": "Duracion",
-          "fragment": "Politica de Acceso a Servidores\nDuracion\nLos accesos temporales deben tener fecha de termino. Los permisos de solo lectura pueden aprobarse por periodos acotados si existe justificacion. Los permisos administrativos en produccion no deben quedar permanentes y se revisan al cierre del ticket."
+          "fragment": "Solicitudes como \"denle a Juan los mismos permisos que Pedro\" son comparaciones\nentre personas y no autorizan clonar perfiles. Se deben pedir los permisos\nconcretos y validar cada uno por minimo privilegio."
         }
       ],
       "needs_confirmation": false,
@@ -182,38 +168,23 @@
   {
     "message": "Cual es la politica interna para comprar computadoras cuanticas?",
     "status": 200,
-    "expected_rag": true,
+    "expected_rag": false,
     "response": {
-      "answer": "La política interna para comprar computadoras cuánticas no se encuentra en la documentación encontrada. Sin embargo, se recomienda combinar la adquisición de computadoras cuánticas con políticas de acceso condicional y autenticación multifactor para garantizar la seguridad y privacidad de la organización.",
-      "thread_id": "4ed42dea-43c5-4d68-9889-e191a56c001a",
-      "trace_id": "c1e2f560c66bd6779d1e3e8d6ecbe555",
-      "used_rag": true,
+      "answer": "No encontre documentos relevantes para esa consulta. No asumire requisitos sin evidencia.",
+      "thread_id": "e65039fd-aa7d-47b8-878e-99848ea4fe06",
+      "trace_id": "fff32191e193c9e73a647aa3db311a00",
+      "used_rag": false,
       "plan": [
         "Consultar la documentación interna sobre la política de adquisición de computadoras cuánticas",
         "Revisar los datos faltantes sobre el presupuesto y las necesidades de la organización",
         "Revisar la documentación de los proveedores de computadoras cuánticas para evaluar las opciones",
         "Revisar la documentación de seguridad y privacidad para asegurarse de que las computadoras cuánticas cumplan con los estándares de la organización"
       ],
-      "sources": [
-        {
-          "source": "microsoft_conditional_access_overview.md",
-          "tipo_fuente": "external",
-          "categoria": "external",
-          "seccion": "Policy engine",
-          "fragment": "Microsoft Entra Conditional Access Overview\nPolicy engine\nMicrosoft Entra Conditional Access is a policy engine that evaluates signals such as user, device, location, application and detected risk. Policies can require actions such as multifactor authentication, compliant device checks or blocking access."
-        },
-        {
-          "source": "microsoft_entra_mfa_overview.md",
-          "tipo_fuente": "external",
-          "categoria": "external",
-          "seccion": "Recommended use",
-          "fragment": "Microsoft Entra MFA Overview\nRecommended use\nFor organizational access, MFA should be combined with policy-based controls so that high-risk or sensitive access requires stronger verification. In a corporate support context, this external guidance supports the internal decision to require MFA for VPN, password recovery and cloud applications."
-        }
-      ],
+      "sources": [],
       "needs_confirmation": false,
       "pending_action": null,
       "activity": [
-        "Consulto documentacion."
+        "La consulta documental no encontro resultados compatibles."
       ],
       "tools_used": [
         "buscar_documentacion"
@@ -226,8 +197,8 @@
     "expected_rag": true,
     "response": {
       "answer": "Para preparar el ticket necesito: servidor exacto, motivo operacional o incidente, ventana de uso, cambio asociado (CHG), plan de reversa. Puedes enviarlos juntos en un solo mensaje.",
-      "thread_id": "d0556aa0-8e5d-4366-b03d-0972e5e92209",
-      "trace_id": "68808de9bddbdab9439fc660e4524544",
+      "thread_id": "d2c10e41-c701-43ce-892c-9c081d314e7f",
+      "trace_id": "b08a3a6fbd0f76a8d5c8d289582ebaa3",
       "used_rag": true,
       "plan": [
         "Consultar la documentación de acceso administrador a producción para comprender los procedimientos y requisitos",
@@ -268,8 +239,8 @@
     "expected_rag": true,
     "response": {
       "answer": "Entiendo que necesitas audifonos para trabajar desde casa. ¿Cuál es el cargo y modalidad de trabajo que requiere este equipo?",
-      "thread_id": "ef32f090-92bf-4f54-97b8-d5be508270ff",
-      "trace_id": "0e70e1bf66a16e353856c48bc5007ab8",
+      "thread_id": "e9210fc7-329e-4e5c-96ca-974ab5d9c329",
+      "trace_id": "eabdee2b1db14a6fc6120402060c9f6e",
       "used_rag": true,
       "plan": [
         "Consultar la documentación de la empresa sobre el programa de audifonos para trabajar desde casa",
