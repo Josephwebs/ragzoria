@@ -223,6 +223,7 @@ reducer oficial `add_messages`.
 - `docs/eft_reporte_validacion.md`: auditoria, resultados y veredicto EFT.
 - `docs/eft_matriz_rubrica.md`: cobertura tecnica IE1-IE15.
 - `docs/eft_guion_demo.md`: recorrido reproducible para la defensa.
+- `docs/eft_manual_demostracion.md`: manual visual, pasos y flujo archivo por archivo.
 - `docs/eft_defensa_tecnica.md`: explicaciones y preguntas tecnicas.
 - `docs/eft_prompt_maestro_chatgpt.md`: transferencia para crear el informe.
 
