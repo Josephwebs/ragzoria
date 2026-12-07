@@ -1,211 +1,166 @@
-# Ragzor Assistant
+# Arquitectura técnica de Ragzor Assistant
 
-## Estado actual
+## Componentes
 
-Ragzor Assistant es un chat para Mesa de Ayuda TI. Recibe mensajes del usuario,
-decide si necesita consultar documentos y responde usando un LLM local con
-Ollama. Cuando la consulta requiere informacion interna, usa RAG con FAISS para
-recuperar evidencia desde documentos locales.
+Ragzor usa una arquitectura local:
 
-El sistema se centra en analizar solicitudes, recuperar evidencia y responder
-con base en documentos cargados.
+1. React para chat, fuentes, confirmaciones y dashboard.
+2. FastAPI para contratos HTTP y manejo de errores.
+3. LangGraph para orquestar el agente.
+4. Ollama para Llama 3 y embeddings `bge-m3`.
+5. FAISS y SQLite para recuperación y persistencia.
 
-## Stack
+## Flujo de una solicitud
 
-- Frontend: React + TypeScript.
-- Backend: FastAPI.
-- LLM local: Ollama con `llama3:latest`.
-- Embeddings: Ollama con `bge-m3`.
-- Vector store: FAISS.
-- Validacion API: Pydantic.
-- Documentos fuente: Markdown/TXT locales en `data/internal` y `data/external`.
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant F as React
+    participant API as FastAPI
+    participant G as LangGraph
+    participant L as Ollama
+    participant T as ToolNode
+    participant D as FAISS/SQLite
 
-## Flujo general
-
-1. Usuario escribe en el chat.
-2. React envia mensaje e historial corto a FastAPI.
-3. FastAPI valida entrada con Pydantic.
-4. Ollama decide si el mensaje es `CHAT` o `RAG`.
-5. Si es `CHAT`, responde sin buscar documentos.
-6. Si es `RAG`, FAISS recupera los 2 chunks mas relevantes.
-7. Backend arma prompt con contexto, historial y pregunta.
-8. Ollama genera respuesta final.
-9. React muestra respuesta.
-10. Si se uso RAG, aparece boton `Ver evidencia`.
-
-## Flujo backend
-
-```text
-React
-POST /api/chat
-backend/app/api/chat.py::chat()
-backend/app/rag/chat.py::answer()
-backend/app/rag/chat.py::needs_rag()
-backend/app/llm/ollama.py::chat()
-Ollama decide CHAT o RAG
+    U->>F: mensaje
+    F->>API: POST /api/chat
+    API->>G: run_agent()
+    G->>L: generar plan JSON
+    L-->>G: Plan validado
+    G->>L: elegir acción JSON
+    L-->>G: AgentDecision
+    opt requiere tool
+        G->>T: tool call
+        T->>D: consulta o escritura confirmada
+        D-->>T: resultado
+        T-->>G: ToolMessage
+        G->>L: decisión posterior
+    end
+    G-->>API: estado final
+    API-->>F: ChatResponse
+    F-->>U: respuesta
 ```
 
-Si es `CHAT`:
+## FastAPI
+
+`backend/app/main.py` crea la aplicación, configura telemetría y registra
+routers.
+
+`backend/app/api/chat.py::chat()` valida la entrada, crea un `trace_id`, llama
+`run_agent()`, construye `ChatResponse` y registra el resultado.
+
+## LangGraph
+
+`backend/app/agent/graph.py` define el `StateGraph` con nodos de contexto,
+planner, agente, `ToolNode`, confirmación y finalización.
+
+El grafo usa `add_messages` y `MemorySaver` con la clave
+`user_id:thread_id`. El límite de recursión evita ciclos indefinidos.
+
+## Prompts internos
+
+Solo existen prompts operacionales en `backend/app/agent/prompts.py`:
+
+- `PLANNER_SYSTEM`: plan breve de 2 a 4 pasos;
+- `AGENT_SYSTEM`: próxima acción y reglas de seguridad.
+
+`backend/app/llm/ollama.py::structured_chat()` envía el JSON Schema de Pydantic.
+La respuesta debe validar como `Plan`, `AgentDecision` o `PostToolDecision`.
+
+## Tools
+
+Las tools están en `backend/app/agent/tools.py`.
+
+### `buscar_documentacion`
+
+- consulta `backend/app/retrievers/faiss_retriever.py`;
+- usa embeddings `bge-m3`;
+- recupera hasta `TOP_K` chunks;
+- filtra por `RAG_MAX_DISTANCE`;
+- devuelve estado y metadata.
+
+### `consultar_ticket`
+
+- consulta SQLite;
+- restringe resultados al usuario;
+- permite ID, último ticket, anterior o historial.
+
+### `crear_ticket`
+
+- exige una `pending_action`;
+- valida usuario, thread, TTL y estado;
+- crea el ticket dentro de una transacción;
+- mantiene idempotencia.
+
+## RAG
+
+La ingesta comienza en `scripts/ingest.py`:
 
 ```text
-backend/app/llm/ollama.py::chat()
-Ollama genera respuesta natural
-ChatResponse used_rag=false
-```
-
-Si es `RAG`:
-
-```text
-backend/app/retrievers/faiss_retriever.py::retrieve()
-FAISS.load_local()
-backend/app/embeddings/provider.py::embed_query()
-Ollama bge-m3 genera vector
-FAISS devuelve top 2 chunks
-backend/app/rag/chat.py arma contexto
-backend/app/llm/ollama.py::chat()
-Ollama llama3 genera respuesta con evidencia
-ChatResponse used_rag=true + sources
-```
-
-## Archivos principales
-
-- `backend/app/main.py`: crea FastAPI, CORS, health check y monta rutas.
-- `backend/app/api/chat.py`: endpoint `POST /api/chat`.
-- `backend/app/models/schemas.py`: contratos Pydantic de entrada y salida.
-- `backend/app/config/settings.py`: variables de configuracion.
-- `backend/app/rag/chat.py`: orquesta decision CHAT/RAG, retrieval y respuesta.
-- `backend/app/llm/ollama.py`: cliente HTTP hacia Ollama.
-- `backend/app/embeddings/provider.py`: embeddings con Ollama `bge-m3`.
-- `backend/app/retrievers/faiss_retriever.py`: carga FAISS y busca top 2.
-- `backend/app/rag/loaders.py`: lee documentos locales.
-- `backend/app/rag/chunking.py`: divide documentos en chunks.
-- `backend/app/rag/ingestion.py`: crea y guarda indice FAISS.
-- `backend/app/prompts.py`: prompts de decision, chat y RAG.
-- `frontend/src/App.tsx`: estado principal del chat.
-- `frontend/src/components/ChatWindow.tsx`: vista de conversacion.
-- `frontend/src/components/SourcesPanel.tsx`: evidencia plegable.
-
-## Indexacion
-
-La indexacion se ejecuta con:
-
-```bash
-python scripts/ingest.py
-```
-
-Flujo:
-
-```text
-scripts/ingest.py
 ingest_all()
 load_documents()
 split_documents()
-OllamaEmbeddings.embed_documents()
+OllamaEmbeddings
 FAISS.from_documents()
 FAISS.save_local()
 ```
 
-Configuracion actual:
+`load_documents()` recorre `data/internal` y `data/external`. Cada chunk conserva
+documento, tipo, categoría y sección.
 
-- `chunk_size`: 350 caracteres.
-- `chunk_overlap`: 50 caracteres.
-- `top_k`: 2.
-- indice FAISS: `backend/storage/faiss_simple`.
+Configuración predeterminada:
 
-## API
+- chunk size: 350;
+- overlap: 50;
+- top-k: 2;
+- distancia máxima: 1.0.
 
-Endpoint principal:
+## SQLite
 
-```text
-POST /api/chat
-```
+`backend/app/agent/memory.py` administra `tickets`, `memory` y
+`pending_actions`.
 
-Entrada:
+Las escrituras usan transacciones. Los errores internos se registran en backend
+y la API responde mensajes sanitizados.
 
-```json
-{
-  "message": "Necesito acceso a produccion",
-  "history": []
-}
-```
+## Observabilidad
 
-Salida:
+`backend/app/observability/service.py` implementa:
 
-```json
-{
-  "answer": "respuesta del asistente",
-  "used_rag": true,
-  "sources": []
-}
-```
+- root span `ragzor.request`;
+- child spans `ollama.chat` y `faiss.retrieval`;
+- Trace ID y Span ID;
+- logs JSON rotativos;
+- latencia promedio, p50 y p95;
+- CPU, RSS, tokens y throughput;
+- uso de tools y errores;
+- auditoría SHA-256;
+- métricas Prometheus.
 
-`sources` contiene documento, tipo, categoria, seccion y fragmento. El frontend
-lo muestra solo cuando el usuario abre `Ver evidencia`.
+La telemetría no guarda prompts, respuestas completas ni identificadores sin
+hash.
 
-## Por que usa RAG
+## Frontend
 
-El LLM por si solo puede inventar informacion. RAG reduce ese riesgo porque la
-respuesta se genera con fragmentos recuperados desde documentos definidos por el
-proyecto. La evidencia permite revisar de donde salio la informacion.
+`ChatWindow.tsx` muestra mensajes, plan, fuentes, actividad y confirmación.
 
-Importante: RAG no elimina totalmente errores. Si el retrieval trae contexto
-incompleto, el LLM puede responder con informacion parcial. Por eso se muestra
-evidencia y existen pruebas de retrieval.
+`ObservabilityDashboard.tsx` muestra métricas, latencia por componente, tools,
+errores y trazas.
 
-## Como ejecutar
+## Configuración
 
-Ollama:
-
-```bash
-ollama serve
-ollama pull llama3
-ollama pull bge-m3
-```
-
-Backend:
-
-```bash
-cd "/Users/josephwebs/Documents/ragzor ia"
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-python scripts/ingest.py
-uvicorn app.main:app --app-dir backend --reload --port 8000
-```
-
-Frontend:
-
-```bash
-npm --prefix frontend install
-npm --prefix frontend run dev
-```
-
-Abrir:
+Variables principales de `.env.example`:
 
 ```text
-http://127.0.0.1:5173
+OLLAMA_BASE_URL
+OLLAMA_MODEL
+EMBEDDING_MODEL
+DATABASE_PATH
+FAISS_PERSIST_DIR
+TOP_K
+RAG_MAX_DISTANCE
+OBSERVABILITY_DATABASE_PATH
+OBSERVABILITY_LOG_PATH
 ```
 
-## Pruebas
-
-```bash
-pytest -q
-npm --prefix frontend run build
-python scripts/evaluate_rag.py
-python scripts/smoke_chat.py
-```
-
-Resultado actual:
-
-- pruebas backend: 14 aprobadas.
-- build frontend: aprobado.
-- retrieval: 12/13 Hit Rate@2.
-- smoke chat: 8 casos CHAT/RAG aprobados.
-
-## Alcance
-
-- Analiza solicitudes de Mesa de Ayuda TI.
-- Usa documentos locales como base de conocimiento.
-- Mantiene historial reciente en el frontend.
-- Muestra evidencia recuperada para revisar la respuesta.
-- La calidad depende de documentos, embeddings y chunks recuperados.
+Consulta `README.md` para instalación, ejecución y pruebas.
