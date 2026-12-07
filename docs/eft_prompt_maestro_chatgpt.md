@@ -270,6 +270,7 @@ Código y documentación:
 - `docs/eft_reporte_validacion.md`
 - `docs/eft_matriz_rubrica.md`
 - `docs/eft_guion_demo.md`
+- `docs/eft_manual_demostracion.md`
 - `docs/eft_defensa_tecnica.md`
 - `docs/ep2_agente.md`
 - `docs/ep3_observabilidad.md`
