@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     observability_retention_days: int = Field(default=30, ge=1, le=365)
     pending_action_ttl_minutes: int = Field(default=15, ge=1, le=1440)
     top_k: int = Field(default=2, ge=1, le=10)
+    rag_max_distance: float = Field(default=1.0, gt=0, le=10)
     chunk_size: int = 350
     chunk_overlap: int = 50
     rag_debug: bool = False
