@@ -1,5 +1,9 @@
 # Ragzor EP3 - Implementacion de observabilidad y trazabilidad
 
+> Documento histórico de EP3. Las métricas EFT actuales están en
+> `docs/eft_reporte_validacion.md` y
+> `evaluation/observability_benchmark.json`.
+
 ## 1. Objetivo y relacion con la materia
 
 Ragzor conserva la arquitectura de un solo agente LangGraph de EP2 y agrega la
