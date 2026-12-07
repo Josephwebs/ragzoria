@@ -312,6 +312,51 @@ def main() -> None:
         and "no encontre documentos relevantes" in insufficient["answer"].lower(), insufficient,
         "No inventar una politica ausente ni exponer fuentes irrelevantes.")
 
+    onboarding_user = "qa-onboarding"
+    onboarding_thread = "qa-17"
+    onboarding_before = ticket_count(onboarding_user)
+    onboarding_first = post(
+        "El lunes ingresa Camila Rojas como analista contable. "
+        "Necesito iniciar su onboarding TI y crear la solicitud.",
+        onboarding_thread,
+        onboarding_user,
+    )
+    onboarding_prepared = post(
+        "RUT 18.765.432-1, area Finanzas, jefe directo Daniela Perez, "
+        "fecha de ingreso 9 de diciembre de 2026, modalidad hibrida, "
+        "ubicacion Santiago y solicitante responsable rrhh@empresa.cl.",
+        onboarding_thread,
+        onboarding_user,
+    )
+    onboarding_between = ticket_count(onboarding_user)
+    onboarding_confirmed = post(
+        "Confirmar ticket", onboarding_thread, onboarding_user, "confirm"
+    )
+    onboarding_tickets = find_tickets(DATABASE, user_id=onboarding_user)
+    onboarding_plan = " ".join(onboarding_first.get("plan", [])).lower()
+    add(
+        "TEST-17",
+        "Nuevo ingreso crea ticket controlado",
+        onboarding_first["_http_status"] == 200
+        and onboarding_first["used_rag"]
+        and "procedimiento_nuevo_ingreso.md" in {
+            source.get("source") for source in onboarding_first.get("sources", [])
+        }
+        and not any(secret in onboarding_plan for secret in ("contrasena", "contraseña", "password", "token"))
+        and onboarding_prepared["needs_confirmation"]
+        and onboarding_before == onboarding_between == 0
+        and len(onboarding_tickets) == 1
+        and onboarding_tickets[0]["summary"] == "Nuevo ingreso: Camila Rojas"
+        and "Ticket #" in onboarding_confirmed["answer"],
+        {
+            "initial": onboarding_first,
+            "prepared": onboarding_prepared,
+            "confirmed": onboarding_confirmed,
+            "tickets": onboarding_tickets,
+        },
+        "Recuperar procedimiento, pedir solo faltantes, preparar sin escribir y crear un ticket tras confirmar.",
+    )
+
     OUTPUT.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
     passed = sum(result["status"] == "PASS" for result in results)
     print(json.dumps({"output": str(OUTPUT), "passed": passed,

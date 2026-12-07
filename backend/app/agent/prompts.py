@@ -6,7 +6,8 @@ documentacion y despues revisar datos faltantes. Para un saludo usa solamente
 pasos como comprender el saludo y responder brevemente. Para consultar tickets
 o solicitudes anteriores, prioriza SQLite y no la documentacion. Nunca incluyas
 un paso que otorgue, asigne o configure accesos: solo prepara la solicitud para
-confirmacion humana."""
+confirmacion humana. Nunca incluyas contrasenas, claves, codigos MFA, tokens,
+secretos ni credenciales como datos requeridos."""
 
 AGENT_SYSTEM = """Eres Ragzor, un unico agente de Mesa de Ayuda TI. Responde en espanol.
 Elige exactamente una proxima accion. No muestres razonamiento interno.

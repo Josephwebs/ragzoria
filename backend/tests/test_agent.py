@@ -649,3 +649,109 @@ def test_declared_approval_is_preserved_but_other_approvals_remain_pending():
     )
     assert request.approvals == ["jefe directo"]
     assert request.approvals_pending == ["dueno del servicio", "Seguridad TI"]
+
+
+def test_onboarding_extracts_fields_across_turns():
+    request = graph_module._extract_request_update(
+        {},
+        "El lunes ingresa Camila Rojas como analista contable. "
+        "Necesito iniciar su onboarding TI.",
+    )
+    assert request.request_type == "employee_onboarding"
+    assert request.employee_name == "Camila Rojas"
+    assert request.job_title == "analista contable"
+    assert request.start_date == "lunes"
+    assert request.missing_fields == [
+        "employee_identifier", "department", "manager", "work_mode",
+        "location", "requester_email",
+    ]
+
+    request = graph_module._extract_request_update(
+        request.model_dump(),
+        "Nombre completo Camila Rojas Soto, RUT 18.765.432-1, "
+        "cargo analista contable, area Finanzas, jefe directo Daniela Perez, "
+        "fecha de ingreso 9 de diciembre de 2026, modalidad hibrida, "
+        "ubicacion Santiago y solicitante responsable rrhh@empresa.cl.",
+    )
+    assert request.missing_fields == []
+    assert request.employee_name == "Camila Rojas Soto"
+    assert request.employee_identifier == "18.765.432-1"
+    assert request.department == "Finanzas"
+    assert request.manager == "Daniela Perez"
+    assert request.start_date == "9 de diciembre de 2026"
+    assert request.work_mode == "hibrida"
+    assert request.location == "Santiago"
+    assert request.requester_email == "rrhh@empresa.cl"
+
+    natural_variant = graph_module._extract_request_update(
+        {}, "El lunes entra Camila como analista contable"
+    )
+    assert natural_variant.request_type == "employee_onboarding"
+    assert natural_variant.employee_name == "Camila"
+    assert natural_variant.job_title == "analista contable"
+    assert natural_variant.start_date == "lunes"
+
+
+def test_onboarding_prepares_confirms_and_persists_ticket(monkeypatch, tmp_path):
+    configure_agent(
+        monkeypatch,
+        tmp_path,
+        lambda prompt: AgentDecision(action="respond", answer="No debe intervenir."),
+    )
+    configure_document_search(monkeypatch)
+    thread = f"onboarding-{uuid4()}"
+
+    first = graph_module.run_agent(
+        "El lunes ingresa Camila Rojas como analista contable. Iniciar onboarding TI.",
+        thread,
+        "rrhh-user",
+    )
+    assert first.get("pending_action") is None
+    assert "identificador interno o rut" in first["final_answer"].lower()
+
+    prepared = graph_module.run_agent(
+        "RUT 18.765.432-1, area Finanzas, jefe directo Daniela Perez, "
+        "modalidad hibrida, ubicacion Santiago y solicitante responsable "
+        "rrhh@empresa.cl.",
+        thread,
+        "rrhh-user",
+    )
+    pending = prepared["pending_action"]
+    assert pending["summary"] == "Nuevo ingreso: Camila Rojas"
+    assert "Persona ingresante: Camila Rojas" in pending["details"]
+    assert "Cargo: analista contable" in pending["details"]
+    assert "Aprobaciones pendientes de adjuntar: jefe directo o RRHH" in pending["details"]
+    assert find_tickets(tmp_path / "ragzor.db", user_id="rrhh-user") == []
+
+    confirmed = graph_module.run_agent("", thread, "rrhh-user", "confirm")
+    tickets = find_tickets(tmp_path / "ragzor.db", user_id="rrhh-user")
+    assert len(tickets) == 1
+    assert tickets[0]["summary"] == "Nuevo ingreso: Camila Rojas"
+    assert f"Ticket #{tickets[0]['id']} creado" in confirmed["final_answer"]
+
+
+def test_onboarding_incomplete_never_prepares_ticket(monkeypatch, tmp_path):
+    configure_agent(
+        monkeypatch,
+        tmp_path,
+        lambda prompt: AgentDecision(action="request_confirmation", ticket_summary="Inventado"),
+    )
+    configure_document_search(monkeypatch)
+    result = graph_module.run_agent(
+        "Mañana ingresa Pedro Soto como soporte TI. Iniciar onboarding.",
+        f"onboarding-incomplete-{uuid4()}",
+        "rrhh-user",
+    )
+    assert result.get("pending_action") is None
+    assert "identificador interno o rut" in result["final_answer"].lower()
+    assert find_tickets(tmp_path / "ragzor.db", user_id="rrhh-user") == []
+
+
+def test_visible_plan_replaces_steps_that_mention_secrets():
+    plan = graph_module._safe_plan([
+        "Consultar el procedimiento de onboarding.",
+        "Revisar usuario y contraseña de la nueva persona.",
+    ])
+    assert plan[0] == "Consultar el procedimiento de onboarding."
+    assert "contrasena" not in graph_module._normalized(" ".join(plan))
+    assert plan[1] == "Preparar la solicitud para confirmacion humana sin ejecutar cambios."

@@ -7,6 +7,15 @@ Ragzor puede consultar documentación, revisar tickets y crear un ticket despué
 de una confirmación explícita. Incluye memoria conversacional, persistencia y
 observabilidad.
 
+Flujos estructurados incluidos:
+
+- nuevo ingreso u onboarding TI;
+- acceso administrador temporal a servidores;
+- acceso SAP.
+
+En esos flujos Ragzor reúne los campos obligatorios, prepara una acción
+pendiente y nunca escribe el ticket antes de pulsar **Confirmar ticket**.
+
 ## Requisitos
 
 - Python 3.11 o superior.
@@ -153,6 +162,24 @@ Confirmación:
   "confirmation": "confirm"
 }
 ```
+
+### Demostración de nuevo ingreso
+
+Primer mensaje:
+
+```text
+El lunes entra Camila como analista contable. Necesito iniciar su onboarding TI y crear la solicitud.
+```
+
+Completar antecedentes:
+
+```text
+RUT 18.765.432-1, area Finanzas, jefe directo Daniela Perez, fecha de ingreso 9 de diciembre de 2026, modalidad hibrida, ubicacion Santiago y solicitante responsable rrhh@empresa.cl.
+```
+
+Ragzor consulta `procedimiento_nuevo_ingreso.md`, prepara el ticket y muestra
+los botones de confirmación. La escritura SQLite ocurre solo después de pulsar
+**Confirmar ticket**.
 
 ## Archivos principales
 

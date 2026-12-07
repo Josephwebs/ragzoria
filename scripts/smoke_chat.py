@@ -33,12 +33,26 @@ def main():
         payload = response.json()
         result = {"message": message, "status": response.status_code,
                   "expected_rag": expected, "response": payload}
+        if message == "El lunes entra Camila como analista contable":
+            visible = (payload.get("answer", "") + " " + " ".join(payload.get("plan", []))).lower()
+            required_labels = (
+                "identificador interno o rut", "area", "jefe directo",
+                "modalidad de trabajo", "ubicacion", "correo del solicitante responsable",
+            )
+            result["onboarding_valid"] = (
+                all(label in payload.get("answer", "").lower() for label in required_labels)
+                and not any(secret in visible for secret in ("contrasena", "contraseña", "password", "token"))
+                and payload.get("pending_action") is None
+            )
         results.append(result)
         print(json.dumps(result, ensure_ascii=False), flush=True)
     output = ROOT / "evaluation/smoke_results.json"
     output.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
     assert all(r["status"] == 200 and r["response"]["used_rag"] == r["expected_rag"]
                for r in results), "Review failing cases in evaluation/smoke_results.json"
+    assert all(r.get("onboarding_valid", True) for r in results), (
+        "Onboarding smoke failed; review evaluation/smoke_results.json"
+    )
 
 
 if __name__ == "__main__":

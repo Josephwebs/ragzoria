@@ -54,6 +54,16 @@ routers.
 `backend/app/agent/graph.py` define el `StateGraph` con nodos de contexto,
 planner, agente, `ToolNode`, confirmación y finalización.
 
+El nodo de contexto mantiene un `SupportRequest` validado por Pydantic. Reconoce
+acceso administrador, acceso SAP y nuevo ingreso. Para onboarding conserva
+nombre, identificador, cargo, área, jefe, fecha, modalidad, ubicación y correo
+del solicitante entre turnos. Solo crea `pending_action` cuando están todos los
+datos obligatorios; la tool de escritura sigue exigiendo confirmación humana.
+
+Los flujos estructurados usan validación determinista para campos y seguridad.
+Ollama genera planes y decisiones en consultas abiertas; no decide por sí solo
+si una escritura incompleta está autorizada.
+
 El grafo usa `add_messages` y `MemorySaver` con la clave
 `user_id:thread_id`. El límite de recursión evita ciclos indefinidos.
 

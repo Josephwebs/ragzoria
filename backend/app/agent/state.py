@@ -40,7 +40,9 @@ class PostToolDecision(BaseModel):
 
 class SupportRequest(BaseModel):
     """Structured facts supplied by the user for one support request."""
-    request_type: Optional[Literal["privileged_server_access", "sap_access"]] = None
+    request_type: Optional[
+        Literal["privileged_server_access", "sap_access", "employee_onboarding"]
+    ] = None
     target_environment: Optional[Literal["produccion", "pruebas"]] = None
     server: Optional[str] = None
     administrative_account: Optional[str] = None
@@ -53,6 +55,15 @@ class SupportRequest(BaseModel):
     sap_module: Optional[str] = None
     sap_company: Optional[str] = None
     cost_center: Optional[str] = None
+    employee_name: Optional[str] = None
+    employee_identifier: Optional[str] = None
+    job_title: Optional[str] = None
+    department: Optional[str] = None
+    manager: Optional[str] = None
+    start_date: Optional[str] = None
+    work_mode: Optional[Literal["presencial", "remota", "hibrida"]] = None
+    location: Optional[str] = None
+    requester_email: Optional[str] = None
     approvals: list[str] = Field(default_factory=list)
     approvals_pending: list[str] = Field(default_factory=list)
     missing_fields: list[str] = Field(default_factory=list)

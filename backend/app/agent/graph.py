@@ -71,6 +71,15 @@ REQUEST_FIELD_LABELS = {
     "sap_module": "modulo SAP",
     "sap_company": "sociedad",
     "cost_center": "centro de costo",
+    "employee_name": "nombre completo de la persona",
+    "employee_identifier": "identificador interno o RUT",
+    "job_title": "cargo",
+    "department": "area",
+    "manager": "jefe directo",
+    "start_date": "fecha de ingreso",
+    "work_mode": "modalidad de trabajo",
+    "location": "ubicacion",
+    "requester_email": "correo del solicitante responsable",
 }
 
 
@@ -94,6 +103,11 @@ def _required_request_fields(request: SupportRequest) -> list[str]:
         return required
     if request.request_type == "sap_access":
         return ["sap_module", "sap_company", "cost_center", "business_justification"]
+    if request.request_type == "employee_onboarding":
+        return [
+            "employee_name", "employee_identifier", "job_title", "department",
+            "manager", "start_date", "work_mode", "location", "requester_email",
+        ]
     return []
 
 
@@ -102,6 +116,8 @@ def _expected_approvals(request: SupportRequest) -> list[str]:
         return ["jefe directo", "dueno del servicio", "Seguridad TI"]
     if request.request_type == "sap_access":
         return ["jefe directo"]
+    if request.request_type == "employee_onboarding":
+        return ["jefe directo o RRHH"]
     return []
 
 
@@ -112,7 +128,17 @@ def _extract_request_update(previous: dict, message: str) -> SupportRequest:
     changes: list[str] = []
 
     detected_type = None
-    if "sap" in text and any(term in text for term in ("acceso", "rol", "perfil", "solicitud")):
+    onboarding_person_phrase = re.search(
+        r"\b(?:ingresa|entra|se incorpora)\s+[a-z0-9áéíóúñ'-]+"
+        r"(?:\s+[a-z0-9áéíóúñ'-]+){0,3}\s+como\b",
+        text,
+    )
+    if onboarding_person_phrase or any(term in text for term in (
+        "nuevo ingreso", "nueva incorporacion", "onboarding",
+        "ingresa", "ingreso de", "entra a la organizacion", "se incorpora",
+    )):
+        detected_type = "employee_onboarding"
+    elif "sap" in text and any(term in text for term in ("acceso", "rol", "perfil", "solicitud")):
         detected_type = "sap_access"
     elif "admin" in text and any(term in text for term in ("acceso", "servidor", "produccion", "pruebas")):
         detected_type = "privileged_server_access"
@@ -213,6 +239,86 @@ def _extract_request_update(previous: dict, message: str) -> SupportRequest:
     )
     if cost_center:
         _set_request_value(request, "cost_center", cost_center.group(1).upper(), changes)
+
+    if request.request_type == "employee_onboarding":
+        name = re.search(
+            r"\bnombre completo\s*(?:es|:)?\s*([^,;.]+)", raw, re.IGNORECASE
+        )
+        if not name:
+            name = re.search(
+                r"\b(?:ingresa|entra|se incorpora)\s+([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚáéíóúÑñ'-]+"
+                r"(?:\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚáéíóúÑñ'-]+){0,3})\s+(?:como|el|a la)",
+                raw,
+            )
+        if name:
+            _set_request_value(request, "employee_name", name.group(1), changes)
+
+        identifier = re.search(
+            r"\b(?:rut|identificador(?: interno)?)\s*(?:es|:)?\s*([0-9.kK-]+)", raw,
+            re.IGNORECASE,
+        )
+        if identifier:
+            _set_request_value(request, "employee_identifier", identifier.group(1).upper(), changes)
+
+        job_title = re.search(
+            r"\bcargo\s*(?:es|:)?\s*([^,;.]+)", raw, re.IGNORECASE
+        )
+        if not job_title:
+            job_title = re.search(r"\bcomo\s+([^,;.]+)", raw, re.IGNORECASE)
+        if job_title:
+            _set_request_value(request, "job_title", job_title.group(1), changes)
+
+        department = re.search(r"\barea\s*(?:es|:)?\s*([^,;.]+)", raw, re.IGNORECASE)
+        if department:
+            _set_request_value(request, "department", department.group(1), changes)
+
+        manager = re.search(
+            r"\bjefe directo\s*(?:es|:)?\s*([^,;.]+)", raw, re.IGNORECASE
+        )
+        if manager:
+            _set_request_value(request, "manager", manager.group(1), changes)
+
+        start_date = re.search(
+            r"\bfecha de ingreso\s*(?:es|:)?\s*([^,;.]+)", raw, re.IGNORECASE
+        )
+        if not start_date:
+            start_date = re.search(
+                r"\b(?:el\s+)?(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo)\s+"
+                r"(?:ingresa|entra|se incorpora)\b",
+                raw,
+                re.IGNORECASE,
+            )
+        if start_date:
+            _set_request_value(request, "start_date", start_date.group(1), changes)
+
+        mode = re.search(
+            r"\bmodalidad(?: de trabajo)?\s*(?:es|:)?\s*(presencial|remota|remoto|hibrida|híbrida|hibrido|híbrido)",
+            raw,
+            re.IGNORECASE,
+        )
+        if mode:
+            normalized_mode = _normalized(mode.group(1))
+            work_mode = {
+                "remoto": "remota", "hibrido": "hibrida",
+            }.get(normalized_mode, normalized_mode)
+            _set_request_value(request, "work_mode", work_mode, changes)
+
+        location = re.search(
+            r"\bubicacion\s*(?:es|:)?\s*(.+?)(?=\s+y\s+(?:correo del )?solicitante|[,;.]|$)",
+            raw,
+            re.IGNORECASE,
+        )
+        if location:
+            _set_request_value(request, "location", location.group(1), changes)
+
+        requester = re.search(
+            r"\b(?:correo del solicitante responsable|solicitante responsable)\s*(?:es|:)?\s*"
+            r"([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})",
+            raw,
+            re.IGNORECASE,
+        )
+        if requester:
+            _set_request_value(request, "requester_email", requester.group(1).lower(), changes)
 
     approval_markers = ("aprobado", "aprobacion", "autorizado", "visto bueno")
     if any(marker in text for marker in approval_markers):
@@ -464,6 +570,8 @@ def _request_missing_answer(request: SupportRequest) -> str:
 def _request_summary(request: SupportRequest) -> str:
     if request.request_type == "sap_access":
         return f"Acceso SAP modulo {request.sap_module}"
+    if request.request_type == "employee_onboarding":
+        return f"Nuevo ingreso: {request.employee_name}"
     environment = request.target_environment or "servidor"
     return f"Acceso administrador temporal a {environment}"
 
@@ -483,6 +591,15 @@ def _request_details(request: SupportRequest, user_id: str) -> str:
         ("Modulo SAP", request.sap_module),
         ("Sociedad", request.sap_company),
         ("Centro de costo", request.cost_center),
+        ("Persona ingresante", request.employee_name),
+        ("Identificador interno o RUT", request.employee_identifier),
+        ("Cargo", request.job_title),
+        ("Area", request.department),
+        ("Jefe directo", request.manager),
+        ("Fecha de ingreso", request.start_date),
+        ("Modalidad", request.work_mode),
+        ("Ubicacion", request.location),
+        ("Solicitante responsable", request.requester_email),
     )
     values += [f"{label}: {value}" for label, value in fields if value]
     if request.approvals:
@@ -498,6 +615,11 @@ def _request_details(request: SupportRequest, user_id: str) -> str:
 def _request_documentation_query(request: SupportRequest) -> str:
     if request.request_type == "sap_access":
         return "Requisitos minimos para crear una solicitud de acceso a SAP y aprobaciones posteriores."
+    if request.request_type == "employee_onboarding":
+        return (
+            "Procedimiento de nuevo ingreso y onboarding TI: datos obligatorios, "
+            "equipamiento, accesos por cargo y aprobaciones."
+        )
     return (
         f"Requisitos minimos para abrir ticket de acceso administrador a servidor de "
         f"{request.target_environment or 'ambiente no especificado'}; distinguir apertura del ticket "
@@ -520,8 +642,10 @@ def _safe_plan(steps: list[str]) -> list[str]:
     return [
         _safe_visible_text(
         "Preparar la solicitud para confirmacion humana sin ejecutar cambios."
-        if any(phrase in _normalized(step) for phrase in blocked)
-        else step
+        if (
+            any(phrase in _normalized(step) for phrase in blocked)
+            or any(term in _normalized(step) for term in SENSITIVE_TERMS)
+        ) else step
         )
         for step in steps
     ]
@@ -531,6 +655,28 @@ def planner_node(state: AgentState) -> dict:
     previous = state.get("plan", [])
     messages = state.get("messages", [])
     activity = state.get("activity", [])
+    request = SupportRequest.model_validate(state.get("request", {}))
+    if request.request_type == "employee_onboarding":
+        if request.missing_fields:
+            steps = [
+                "Consultar el procedimiento y las aprobaciones del nuevo ingreso.",
+                "Revisar los antecedentes obligatorios ya entregados.",
+                "Solicitar juntos solamente los antecedentes faltantes.",
+            ]
+        else:
+            steps = [
+                "Verificar los antecedentes obligatorios del nuevo ingreso.",
+                "Preparar el ticket sin crear cuentas ni asignar accesos.",
+                "Solicitar confirmacion humana antes de registrar el ticket.",
+            ]
+        changed = bool(previous and previous != steps)
+        return {
+            "plan": steps,
+            "final_answer": "",
+            "activity": activity + (
+                ["Actualizo el plan ante la nueva informacion."] if changed else []
+            ),
+        }
     if _changes_goal(messages) and _active_environment(messages) == "pruebas":
         steps = [
             "Actualizar el objetivo vigente a un servidor de pruebas.",
