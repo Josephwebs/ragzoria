@@ -1,5 +1,9 @@
 # Reporte de corrección y pruebas end-to-end — Ragzor EP2
 
+> Documento histórico de EP2. El estado vigente, incluida la validación visual
+> ya completada, está en `docs/eft_reporte_validacion.md`. No usar las métricas
+> de este archivo como resultados EFT actuales.
+
 ## 1. Entorno y alcance
 
 - Fecha de validación: 2026-11-02, America/Santiago.
