@@ -1,9 +1,9 @@
 {
   "summary": {
     "metric": "Hit Rate@2",
-    "hits": 12,
+    "hits": 13,
     "total": 13,
-    "ratio": 0.9231
+    "ratio": 1.0
   },
   "cases": [
     {
@@ -16,10 +16,10 @@
         "procedimiento_acceso_sap.md"
       ],
       "distances": [
-        0.388685017824173,
-        0.49983203411102295
+        0.3885819613933563,
+        0.499825656414032
       ],
-      "latency_ms": 481.07
+      "latency_ms": 94.63
     },
     {
       "question": "Cuanto demora un acceso SAP estandar?",
@@ -31,10 +31,10 @@
         "procedimiento_acceso_sap.md"
       ],
       "distances": [
-        0.49577394127845764,
-        0.7214890718460083
+        0.4958450198173523,
+        0.7214695811271667
       ],
-      "latency_ms": 78.03
+      "latency_ms": 44.08
     },
     {
       "question": "Que hago si olvide mi contrasena?",
@@ -46,10 +46,10 @@
         "politica_passwords.md"
       ],
       "distances": [
-        0.5921781063079834,
-        0.7738429307937622
+        0.592157244682312,
+        0.7739009261131287
       ],
-      "latency_ms": 40.66
+      "latency_ms": 48.08
     },
     {
       "question": "La cuenta queda bloqueada despues de varios intentos fallidos?",
@@ -61,10 +61,10 @@
         "manual_vpn.md"
       ],
       "distances": [
-        0.5040959119796753,
-        0.8485164046287537
+        0.5041418671607971,
+        0.8485124707221985
       ],
-      "latency_ms": 82.74
+      "latency_ms": 55.58
     },
     {
       "question": "Como conecto la VPN corporativa?",
@@ -76,10 +76,10 @@
         "manual_vpn.md"
       ],
       "distances": [
-        0.5464725494384766,
-        0.5701320767402649
+        0.5465537309646606,
+        0.5701131820678711
       ],
-      "latency_ms": 31.36
+      "latency_ms": 45.14
     },
     {
       "question": "Como recupero MFA si cambie de telefono?",
@@ -91,10 +91,10 @@
         "procedimiento_mfa.md"
       ],
       "distances": [
-        0.5411389470100403,
-        0.7706731557846069
+        0.5411297082901001,
+        0.7708181142807007
       ],
-      "latency_ms": 35.21
+      "latency_ms": 31.88
     },
     {
       "question": "Que recomienda Microsoft para proteger cuentas con MFA?",
@@ -106,10 +106,10 @@
         "microsoft_entra_mfa_overview.md"
       ],
       "distances": [
-        0.6385690569877625,
-        0.6556189060211182
+        0.6386325359344482,
+        0.6557092666625977
       ],
-      "latency_ms": 35.89
+      "latency_ms": 33.39
     },
     {
       "question": "Que es Conditional Access segun Microsoft?",
@@ -121,10 +121,10 @@
         "microsoft_conditional_access_overview.md"
       ],
       "distances": [
-        0.6117976903915405,
-        0.7260003089904785
+        0.611732006072998,
+        0.7259571552276611
       ],
-      "latency_ms": 30.94
+      "latency_ms": 39.68
     },
     {
       "question": "Cuales son los canales oficiales de Mesa de Ayuda?",
@@ -136,10 +136,10 @@
         "catalogo_servicios_ti.md"
       ],
       "distances": [
-        0.7089124917984009,
-        0.8189201951026917
+        0.7089617252349854,
+        0.8187962174415588
       ],
-      "latency_ms": 33.14
+      "latency_ms": 34.94
     },
     {
       "question": "Necesito acceso al servidor de pagos en produccion.",
@@ -151,25 +151,25 @@
         "matriz_accesos_por_cargo.md"
       ],
       "distances": [
-        0.6999065279960632,
-        0.7649827003479004
+        0.6999338269233704,
+        0.7649468183517456
       ],
-      "latency_ms": 33.19
+      "latency_ms": 46.1
     },
     {
       "question": "El lunes entra Camila como analista contable.",
-      "hit": false,
+      "hit": true,
       "chunks": 2,
       "expected": "procedimiento_nuevo_ingreso.md",
       "found": [
-        "matriz_accesos_por_cargo.md",
-        "catalogo_equipamiento_ti.md"
+        "procedimiento_nuevo_ingreso.md",
+        "matriz_accesos_por_cargo.md"
       ],
       "distances": [
-        0.9476907849311829,
-        1.0784133672714233
+        0.9259077310562134,
+        0.947591245174408
       ],
-      "latency_ms": 35.79
+      "latency_ms": 48.32
     },
     {
       "question": "Denle a Juan los mismos permisos que Pedro.",
@@ -178,13 +178,13 @@
       "expected": "politica_minimo_privilegio.md",
       "found": [
         "politica_minimo_privilegio.md",
-        "matriz_accesos_por_cargo.md"
+        "politica_minimo_privilegio.md"
       ],
       "distances": [
-        0.9721222519874573,
-        1.101371169090271
+        0.7244146466255188,
+        0.9720126986503601
       ],
-      "latency_ms": 35.12
+      "latency_ms": 60.37
     },
     {
       "question": "Necesito acceso administrador a produccion por dos semanas.",
@@ -196,10 +196,10 @@
         "politica_acceso_servidores.md"
       ],
       "distances": [
-        0.6679946184158325,
-        0.6918209791183472
+        0.6679706573486328,
+        0.6918715834617615
       ],
-      "latency_ms": 34.46
+      "latency_ms": 61.09
     }
   ]
 }
