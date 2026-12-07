@@ -254,25 +254,43 @@ def request_context_node(state: AgentState) -> dict:
 SENSITIVE_TERMS = (
     "contrasena", "password", "codigo mfa", "codigo de autenticacion",
     "codigo de recuperacion", "token", "secreto", "credencial", "clave de acceso",
+    "clave de autenticacion",
     "api key", "llave privada", "pin de autenticacion",
 )
 
 
 def _safe_visible_text(text: str) -> str:
-    normalized = _normalized(text)
-    asks_for_data = bool(re.search(
-        r"\b(?:compart\w*|proporcion\w*|facilit\w*|ingres\w*|introduc\w*|"
+    request_pattern = re.compile(
+        r"\b(?:compart\w*|proporcion\w*|facilit\w*|"
         r"envi\w*|escrib\w*|entreg\w*|suministr\w*|revel\w*|dime|"
         r"indica\s+(?:tu|el|la)|necesito\s+(?:tu|el|la)|requiero\s+(?:tu|el|la)|"
-        r"cual\s+es\s+(?:tu|el|la))\b",
-        normalized,
-    ))
-    if asks_for_data and any(term in normalized for term in SENSITIVE_TERMS):
-        logger.warning("sensitive_data_request_blocked")
-        return (
-            "No compartas credenciales ni codigos de autenticacion. Para continuar, "
-            "indica solamente el modulo, rol esperado y mensaje de error, sin datos secretos."
+        r"cual\s+es\s+(?:tu|el|la))\b"
+    )
+    segments = re.split(r"(?<=[.!?])\s+", text.strip())
+    request_flags: list[bool] = []
+    sensitive_flags: list[bool] = []
+    for segment in segments:
+        normalized = _normalized(segment)
+        request_text = re.sub(
+            r"\b(?:no|nunca)\s+(?:las?\s+|los?\s+)?compart\w*\b", "", normalized
         )
+        request_flags.append(bool(request_pattern.search(request_text)))
+        sensitive_flags.append(any(term in normalized for term in SENSITIVE_TERMS))
+    for index in range(len(segments)):
+        same_sentence = request_flags[index] and sensitive_flags[index]
+        linked_question = (
+            sensitive_flags[index]
+            and index + 1 < len(segments)
+            and request_flags[index + 1]
+        )
+        if same_sentence or linked_question:
+            logger.warning("sensitive_data_request_blocked")
+            safe_prefix = " ".join(segments[:index]).strip()
+            warning = (
+                "No compartas credenciales ni codigos de autenticacion. "
+                "Continua solamente con datos no secretos."
+            )
+            return f"{safe_prefix} {warning}".strip()
     return text
 
 
