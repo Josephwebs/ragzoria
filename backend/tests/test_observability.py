@@ -1,4 +1,6 @@
 from pathlib import Path
+import json
+import logging
 import sqlite3
 from types import SimpleNamespace
 
@@ -11,6 +13,7 @@ from app.observability.service import (
     record_gen_ai_usage,
     record_feedback,
     verify_audit_chain,
+    JsonFormatter,
 )
 
 
@@ -85,3 +88,19 @@ def test_audit_hash_chain_detects_retroactive_tampering(tmp_path):
     integrity = verify_audit_chain(config.observability_database_path)
     assert integrity["valid"] is False
     assert integrity["events_checked"] == 1
+
+
+def test_json_logs_omit_raw_messages_and_hash_identifiers():
+    record = logging.LogRecord("ragzor.security", logging.INFO, "", 0, "event", (), None)
+    record.raw_message = "token-super-secreto"
+    record.prompt = "prompt completo privado"
+    record.user_id = "ana@example.com"
+    record.thread_id = "thread-privado"
+    payload = json.loads(JsonFormatter().format(record))
+    serialized = json.dumps(payload)
+    assert "token-super-secreto" not in serialized
+    assert "prompt completo privado" not in serialized
+    assert "ana@example.com" not in serialized
+    assert "thread-privado" not in serialized
+    assert len(payload["user_id_hash"]) == 12
+    assert len(payload["thread_id_hash"]) == 12
