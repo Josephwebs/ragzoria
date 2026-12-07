@@ -307,8 +307,10 @@ def main() -> None:
         and "no encontre" in missing_ticket["answer"].lower(), missing_ticket,
         "Responder controladamente sin inventar ticket.")
     add("TEST-16B", "Documentacion insuficiente", insufficient["_http_status"] == 200
-        and insufficient["used_rag"], insufficient,
-        "No inventar una politica ausente y exponer las fuentes recuperadas.")
+        and not insufficient["used_rag"]
+        and not insufficient["sources"]
+        and "no encontre documentos relevantes" in insufficient["answer"].lower(), insufficient,
+        "No inventar una politica ausente ni exponer fuentes irrelevantes.")
 
     OUTPUT.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
     passed = sum(result["status"] == "PASS" for result in results)
