@@ -1,5 +1,10 @@
 # Procedimiento de Nuevo Ingreso
 
+Un nuevo ingreso ocurre cuando una persona entra o se incorpora a la
+organizacion. La solicitud puede indicar solamente nombre, fecha de ingreso y
+cargo, por ejemplo que el lunes entra una analista contable; esos mensajes se
+deben tratar como onboarding TI.
+
 ## Datos requeridos
 
 Para iniciar onboarding TI se debe registrar nombre completo, identificador interno o RUT, cargo, area, jefe directo, fecha de ingreso, modalidad de trabajo, ubicacion y correo del solicitante responsable.
